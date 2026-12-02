@@ -6,6 +6,12 @@ Search the authoritative tracker, plans, and relevant branches for the existing 
 
 If the project lacks an established layout, use the tracker or repository location the maintainer designates. For a project without a tracker, repository Markdown can hold one Epic or Story per record and Tasks on their owning Story. Allocate identifiers using the project's convention. Check current records and available history for prior assignments and keep existing identifiers stable through moves and splits.
 
+## Select a template
+
+When creating an Epic or Story, use the template the user specifies for this request. Otherwise follow the template named in the project's agent or contribution guidance. Choose separately for each record type. If neither specifies a template for that type, use the bundled [Epic template](../assets/templates/epic.md) or [Story template](../assets/templates/story.md).
+
+Read the selected template before drafting. Fill its required sections, preserve the project's field names and approval format, and replace placeholders. In an issue tracker, map the template to the tracker's fields. Continue using the existing record format when updating a record unless the user requests a format change.
+
 ## Define the outcome
 
 | Record | What it owns |

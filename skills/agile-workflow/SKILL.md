@@ -1,6 +1,6 @@
 ---
 name: agile-workflow
-description: Define, split, prioritize, or track Epics, Features, Stories, and Tasks. Use when recording scope decisions, classifying investigations, checking work readiness, or starting, resuming, and completing delivery.
+description: Define, split, prioritize, or track Epics, Features, Stories, and Tasks. Use when choosing work templates, recording scope decisions, classifying investigations, checking work readiness, or starting, resuming, and completing delivery.
 ---
 
 # Agile Workflow

@@ -37,6 +37,8 @@ Start a new Claude Code session in your project and run `/agile-workflow:agile-w
 
 Point the agent to the authoritative work records and approval rules in the project's agent guidance. For example, specify where to find the issue tracker and templates, who can approve implementation, and how to update release status.
 
+Use the bundled [Epic template](skills/agile-workflow/assets/templates/epic.md) or [Story template](skills/agile-workflow/assets/templates/story.md) when your project has no format for that record. To use your own template, give the agent its path in the request or record the path in your project's agent or contribution guide. For example, write “For Agile Workflow, use `docs/templates/epic.md` for Epics and `docs/templates/story.md` for Stories.” You can override either template independently.
+
 - “Use Agile Workflow to split recurring billing into independently acceptable Stories. Keep the proposals read-only.”
 - “Check whether Story BILL-42 is ready to implement. Report the evidence for each prerequisite.”
 - “Resume the next unblocked Task for BILL-42 and report what the maintainer needs to accept the Story.”
