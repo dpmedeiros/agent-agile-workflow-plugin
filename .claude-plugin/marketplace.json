@@ -1,0 +1,13 @@
+{
+  "name": "agile-workflow",
+  "owner": {
+    "name": "Daniel Medeiros"
+  },
+  "plugins": [
+    {
+      "name": "agile-workflow",
+      "source": "./"
+    }
+  ],
+  "description": "Plan, review, and deliver project work."
+}

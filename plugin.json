@@ -1,0 +1,20 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "agile-workflow",
+  "version": "0.1.0",
+  "description": "Define, review, and deliver project work with stable scope and explicit approvals.",
+  "author": {
+    "name": "Daniel Medeiros"
+  },
+  "repository": "https://github.com/dpmedeiros/agent-agile-workflow-plugin",
+  "license": "Apache-2.0",
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "Agile Workflow",
+        "shortDescription": "Plan, review, and deliver work",
+        "category": "Productivity"
+      }
+    }
+  }
+}
