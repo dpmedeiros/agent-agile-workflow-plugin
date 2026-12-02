@@ -4,7 +4,7 @@ Agile Workflow helps coding agents turn an outcome into reviewable work, check w
 
 ## Install
 
-You need read access to this private GitHub repository and working GitHub credentials for Git. Clone it once, then use the commands for your agent.
+Clone the repository once, then use the commands for your agent.
 
 ```sh
 git clone https://github.com/dpmedeiros/agent-agile-workflow-plugin.git
