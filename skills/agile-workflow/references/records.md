@@ -23,6 +23,10 @@ Read the selected template before drafting. Fill its required sections, preserve
 
 Keep work that jointly delivers one outcome together as Tasks. Keep necessary failure handling, recovery, compatibility, and user guidance in the same outcome. Follow the project's design and checklist conventions for substantive design choices and execution detail.
 
+### Check acceptance coverage
+
+Reuse applicable requirements. Link the exact governing sections and use stable requirement and acceptance IDs where available. Map each in-scope requirement to observable acceptance criteria that cover its full behavior, including required failure and recovery. Resolve coverage gaps before approval and link the planned checks from the project's Task checklist or equivalent.
+
 ## Record and reconcile changes
 
 Keep proposed membership provisional until the scope owner selects it. For an authorized change, update the owning record, parent membership, dependencies, and required indexes. Synchronize configured board summaries and run any project inventory check. Preserve requirements identifiers and completed work evidence across moves. Check [readiness](approvals.md) before treating selected work as implementation-ready.

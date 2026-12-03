@@ -4,7 +4,9 @@ Read the current work item, governing requirements and design sections, dependen
 
 ## Review current scope
 
-Identify the behavior awaiting review, including failure cases and any shared rules that it consumes. Ask the maintainer to resolve open decisions that change behavior, scope, cost, or acceptance. Record the reviewed revision or equivalent evidence and the decision in the designated place. If a material change affects previously approved work, trace its consumers and recheck the affected approval. Preserve approvals for independently unchanged scope.
+Identify the behavior awaiting review, including failure cases and any shared rules that it consumes. Resolve details that the governing requirements already settle. Cite the source, verify the effects, and apply the normal review and verification steps.
+
+Ask the maintainer to decide open choices affecting scope, policy, ownership, security, data effects, compatibility, cost, complexity, or acceptance. Include your recommendation and its consequences. Record the reviewed revision or equivalent evidence and the decision in the designated place. If a material change affects previously approved work, trace its consumers and recheck the affected approval. Preserve approvals for independently unchanged scope.
 
 ## Check implementation readiness
 
