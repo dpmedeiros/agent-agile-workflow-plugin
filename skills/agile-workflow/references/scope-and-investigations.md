@@ -6,6 +6,10 @@ Use the [work-record definitions](records.md#define-the-outcome). Give independe
 
 Plan selected near-term work through acceptance and dependencies. For a distant candidate, record its outcome, open question, and the evidence needed to revisit it.
 
+## Prioritize candidate work
+
+When recommending what to take next, apply the project's priorities and compare candidates by outcome, prerequisites, and cost of deferral. Record an authorized selection through the [work-record procedure](records.md#record-and-reconcile-changes).
+
 <a id="assess-a-material-boundary"></a>
 
 ## Assess a material scope change

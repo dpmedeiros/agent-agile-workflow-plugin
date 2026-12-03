@@ -2,7 +2,7 @@
 
 ## Start or resume a Story or Task
 
-Resolve the [current work record](records.md), inspect the current worktree or change set, then confirm [readiness](approvals.md). Select the next incomplete Task with satisfied dependencies. Update its current state when authorized and follow the project's implementation and verification roles. When resuming, reconcile scope, design, code, and applicable verification evidence before making changes. Record current blockers and the next action in the project's handoff channel.
+Resolve the [current work record](records.md), inspect the current worktree or change set, then confirm [readiness](approvals.md). Select the next incomplete Task with satisfied dependencies. Update its current state when authorized and follow the project's implementation and verification roles. When resuming, reconcile scope, design, code, and applicable verification evidence before making changes. At handoff, record the branch or worktree, current changes, blockers, and next action in the project's handoff channel.
 
 ## Resolve a Story or Epic
 
@@ -12,6 +12,6 @@ Update parent status using actual delivery evidence. Complete an Epic when every
 
 ## Verify availability before handoff
 
-When a project tracks feature availability, update affected claims and link the implementation and verification evidence. Describe what users can do at the tested revision. When a feature and its status entry ship together, use wording that stays accurate after merge. Name a separate branch when readers need it to use the feature.
+When a project tracks feature availability, update affected claims and link the implementation and verification evidence. Record the tested revision and results in the linked review or verification record. Describe what users can do at the tested revision. When a feature and its status entry ship together, use wording that stays accurate after merge. Name a separate branch when readers need it to use the feature.
 
 For a claim about the default branch, verify the current remote tip. With stacked changes, trace delivery through the parent change into the default branch and check that the implementation commit is an ancestor of that tip. If a squash replaced the original commit IDs, compare the landed changes with the intended implementation and verify the behavior at the current tip.

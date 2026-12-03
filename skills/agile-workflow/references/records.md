@@ -2,9 +2,9 @@
 
 ## Resolve work
 
-Search the authoritative tracker, plans, and relevant branches for the existing outcome. Confirm the owning project, stable identifier, parent, and current scope. Reuse equivalent work and resolve ambiguous ownership before changing any record. Preserve unrelated edits and the destination's visibility.
+Search the authoritative tracker, plans, and relevant branches for the existing outcome. Look in the parent milestone or investigation for candidates that lack a separate work record. Confirm the owning project, stable identifier, parent, and current scope. Reuse equivalent work and resolve ambiguous ownership before changing any record. Preserve unrelated edits and the destination's visibility.
 
-Allocate identifiers using the project's convention. Check current records and available history for prior assignments and keep existing identifiers stable through moves and splits.
+Allocate identifiers using the project's convention. Check current records and available history for prior assignments, including deleted records and removed Task entries. Keep existing identifiers stable through moves and splits and reserve retired identifiers.
 
 ### Default Markdown locations
 
@@ -18,6 +18,10 @@ Use the tracker or location the project designates for each kind of work record.
 | Task | The Tasks section of its owning Story |
 
 Link each Story from its Epic. Keep existing records at their established locations unless the user asks to move them.
+
+## Find or record a bug
+
+Search the project's bug tracker for an existing report. For an authorized new report, include expected and actual behavior, reproduction steps, and the affected version and environment. Follow the project's rules for reproduction data. Link the report from the fix when handing it off. Use the report to [assess readiness](approvals.md) for the proposed fix.
 
 ## Select a template
 
