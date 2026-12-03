@@ -15,3 +15,15 @@ Update parent status using actual delivery evidence. Complete an Epic when every
 When a project tracks feature availability, update affected claims and link the implementation and verification evidence. Record the tested revision and results in the linked review or verification record. Describe what users can do at the tested revision. When a feature and its status entry ship together, use wording that stays accurate after merge. Name a separate branch when readers need it to use the feature.
 
 For a claim about the default branch, verify the current remote tip. With stacked changes, trace delivery through the parent change into the default branch and check that the implementation commit is an ancestor of that tip. If a squash replaced the original commit IDs, compare the landed changes with the intended implementation and verify the behavior at the current tip.
+
+
+## Before a documentation push
+
+Use the project's documentation checker when it provides one. Otherwise, before an authorized push, run the [bundled checker](../scripts/doc_checker.py) with `status --base REF --head REF` from the worktree. Use the outgoing commit and the current remote commit for the target ref. Omit `--base` for a new ref, which checks the whole candidate.
+
+Inspect the project's push rules before making an offer. An existing hook may already check documentation. If `checkable_paths` is nonempty and this worktree has neither a managed checker nor a recorded offer, offer the portable local Markdown check. Explain that the check reads the outgoing Git objects and reports local link or anchor findings.
+
+- For a one-off run, use `check` with the same `--base` and `--head` arguments.
+- If `can_install` is true, also offer automatic review. Run `install` only if the user chooses it. This adds a native Git pre-push hook to an available private hooks directory. Preserve existing hooks and their configuration.
+
+After making the offer, run `mark-offered` when local metadata writes are authorized. Apply the project's push rules whether the user accepts or declines. The offer grants no permission to publish.

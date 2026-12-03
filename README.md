@@ -45,6 +45,30 @@ Use the bundled [Epic template](skills/agile-workflow/assets/templates/epic.md) 
 - “Check whether Story BILL-42 is ready to implement. Report the evidence for each prerequisite.”
 - “Resume the next unblocked Task for BILL-42 and report what the maintainer needs to accept the Story.”
 
+## Check outgoing documentation
+
+Agile Workflow can offer its bundled checker the first time an agent prepares a documentation push for a worktree without a checker. Projects with their own documentation policy keep using their configured checker.
+
+Run the [checker](skills/agile-workflow/scripts/doc_checker.py) with Python 3.10 or later from your project worktree. Set `checker` to its absolute path in the installed plugin or your plugin checkout.
+
+```sh
+# Review the staged candidate.
+python3 "$checker" check
+
+# Inspect the candidate range for an existing remote ref.
+python3 "$checker" status --base origin/main --head HEAD
+python3 "$checker" check --base origin/main --head HEAD
+
+# Opt in to a native pre-push hook.
+python3 "$checker" install
+```
+
+Use an explicit `--head` for a committed candidate. Omit `--base` to check that commit's whole tree. After opt-in, a terminal Git push from that worktree checks each updated ref. For an existing ref, Git supplies the exact old and new object IDs, including during force updates. A new ref is checked in full.
+
+The portable check covers relative inline Markdown links, reference definitions and anchors in changed Markdown files. It recognizes standard headings and explicit anchors. It ignores fenced code, indented code and HTML comments. It reads the candidate instead of following symlinks or entering submodules. This is a local static check, so unchanged documents pointing at a moved target need their own check when you change the layout.
+
+Installation preserves existing hooks and Git configuration. If the worktree uses an active pre-push hook, a custom hooks path or shared worktree hooks, call the checker from the repository's existing hook or use it directly. The installed hook runs in the worktree selected at setup. It uses a POSIX shell, plus the Python executable and checker path selected at setup. Keep that installation available for future pushes.
+
 ## License and trademarks
 
 [Apache License, Version 2.0](LICENSE.md) · [Notices](NOTICE.md) · [Trademark policy](TRADEMARKS.md) · [Contribution terms](CONTRIBUTING.md)

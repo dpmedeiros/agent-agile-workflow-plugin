@@ -1,0 +1,405 @@
+"""Exercise documentation checking and native Git integration in temporary repositories."""
+
+import importlib.util
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import unittest
+from unittest import mock
+
+
+CHECKER = Path(__file__).resolve().parents[1] / 'skills/agile-workflow/scripts/doc_checker.py'
+
+
+class DocumentationCheckerTests(unittest.TestCase):
+    def setUp(self):
+        workspace = tempfile.TemporaryDirectory(prefix='doc-checker-test-')
+        self.addCleanup(workspace.cleanup)
+        self.workspace = Path(workspace.name)
+        self.root = self.workspace / 'repo'
+        self.root.mkdir()
+        self.env = {key: value for key, value in os.environ.items() if not key.startswith('GIT_')}
+        self.env.update(GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM='1', GIT_ALLOW_PROTOCOL='file')
+        self.git('init', '--quiet', '--initial-branch=main', '--template=')
+        self.git('config', 'user.name', 'Test Contributor')
+        self.git('config', 'user.email', 'test@example.invalid')
+        self.write('docs/guide.md', '# Guide\n')
+        self.git('add', 'docs/guide.md')
+        self.git('commit', '--quiet', '-m', 'Add guide')
+        self.base = self.git('rev-parse', 'HEAD').stdout.strip()
+
+    def write(self, relative, contents):
+        path = self.root / relative
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(contents, encoding='utf-8')
+        return path
+
+    def run_command(self, argv, *, check=False):
+        return subprocess.run(argv, cwd=self.root, env=self.env, capture_output=True, text=True,
+                              check=check, timeout=15)
+
+    def git(self, *argv, check=True):
+        return self.run_command(['git', *argv], check=check)
+
+    def run_checker(self, *argv):
+        return self.run_command([sys.executable, str(CHECKER), *argv])
+
+    def test_given_a_staged_broken_link_when_worktree_is_fixed_then_the_checker_reports_the_candidate_failure(self):
+        # Given a broken staged link and an unstaged correction.
+        self.write('docs/guide.md', '# Guide\n\n[Setup](missing.md)\n')
+        self.git('add', 'docs/guide.md')
+        self.write('docs/guide.md', '# Guide\n\n[Setup](#guide)\n')
+        staged = self.git('show', ':docs/guide.md').stdout
+        unstaged = (self.root / 'docs/guide.md').read_text(encoding='utf-8')
+
+        # When the checker reviews the staged candidate.
+        result = self.run_checker('check')
+
+        # Then the worktree correction cannot hide the break or change either input.
+        self.assertEqual(1, result.returncode, result.stderr)
+        report = json.loads(result.stdout)
+        self.assertEqual('fail', report['status'])
+        self.assertEqual(['docs/guide.md'], report['changed_paths'])
+        self.assertIn('missing.md', json.dumps(report['diagnostics']))
+        self.assertEqual(staged, self.git('show', ':docs/guide.md').stdout)
+        self.assertEqual(unstaged, (self.root / 'docs/guide.md').read_text(encoding='utf-8'))
+
+    def test_given_a_broken_committed_anchor_when_checked_then_the_worktree_fix_does_not_hide_it(self):
+        # Given an outgoing commit with a broken anchor and a fix outside the commit.
+        self.write('docs/guide.md', '# Guide\n\n[Setup](setup.md#first-step)\n')
+        self.write('docs/setup.md', '# Prerequisites\n')
+        self.git('add', 'docs')
+        self.git('commit', '--quiet', '-m', 'Document setup')
+        self.write('docs/setup.md', '# First step\n')
+
+        # When the exact outgoing revision is checked.
+        result = self.run_checker('check', '--base', self.base, '--head', 'HEAD')
+
+        # Then the anchor failure belongs to the committed guide and setup document.
+        self.assertEqual(1, result.returncode, result.stderr)
+        report = json.loads(result.stdout)
+        self.assertEqual('fail', report['status'])
+        self.assertCountEqual(['docs/guide.md', 'docs/setup.md'], report['changed_paths'])
+        self.assertIn('first-step', json.dumps(report['diagnostics']))
+
+    def test_given_live_relative_links_and_fenced_examples_when_checked_then_the_document_passes(self):
+        # Given a document with a live anchor and a fenced Markdown example.
+        self.write('docs/setup steps.md', '# First step\n')
+        self.write('docs/guide.md', '# Guide\n\n[Setup](setup%20steps.md#first-step)\n\n'
+                   '```markdown\n[Example](missing.md)\n```\n')
+        self.git('add', 'docs')
+
+        # When the staged changes are checked.
+        result = self.run_checker('check')
+
+        # Then the live target resolves and the fenced link remains an example.
+        self.assertEqual(0, result.returncode, result.stderr or result.stdout)
+        self.assertEqual('pass', json.loads(result.stdout)['status'])
+
+    def test_given_only_staged_source_changes_when_checked_then_the_documentation_check_skips(self):
+        # Given a staged change to source code outside the documentation.
+        self.write('src/main.py', 'print("Hello")\n')
+        self.git('add', 'src/main.py')
+
+        # When checking the staged candidate.
+        result = self.run_checker('check')
+
+        # Then no documentation is reviewed.
+        self.assertEqual(0, result.returncode, result.stderr or result.stdout)
+        report = json.loads(result.stdout)
+        self.assertEqual('skipped', report['status'])
+        self.assertEqual([], report['changed_paths'])
+
+    def test_given_an_unconfigured_checkout_when_outgoing_docs_are_inspected_then_status_is_read_only(self):
+        # Given committed documentation, a clean index and no hook.
+        self.write('docs/guide.md', '# Updated guide\n')
+        self.git('add', 'docs/guide.md')
+        self.git('commit', '--quiet', '-m', 'Update guide')
+        git_dir = self.root / '.git'
+        files_before = {path.relative_to(git_dir): path.read_bytes() for path in git_dir.rglob('*') if path.is_file()}
+
+        # When inspecting the outgoing candidate.
+        result = self.run_checker('status', '--base', self.base, '--head', 'HEAD')
+
+        # Then status discloses the candidate and creates neither a hook nor an offer record.
+        self.assertEqual(0, result.returncode, result.stderr or result.stdout)
+        status = json.loads(result.stdout)
+        self.assertEqual('absent', status['hook'])
+        self.assertIs(status['offered'], False)
+        self.assertEqual(['docs/guide.md'], status['changed_paths'])
+        self.assertEqual(['docs/guide.md'], status['checkable_paths'])
+        self.assertIs(status['can_install'], True)
+        files_after = {path.relative_to(git_dir): path.read_bytes() for path in git_dir.rglob('*') if path.is_file()}
+        self.assertEqual(files_before, files_after)
+
+    def test_given_an_empty_custom_hooks_directory_when_status_runs_then_installation_is_unavailable(self):
+        # Given a clean worktree with a custom hooks path and no effective pre-push hook.
+        (self.root / 'custom-hooks').mkdir()
+        self.git('config', 'core.hooksPath', 'custom-hooks')
+        self.write('docs/guide.md', '# Updated guide\n')
+        self.git('add', 'docs/guide.md')
+        self.git('commit', '--quiet', '-m', 'Update guide')
+
+        # When inspecting checker setup for the outgoing candidate.
+        result = self.run_checker('status', '--base', self.base, '--head', 'HEAD')
+
+        # Then the hook is absent, with only the one-off path available.
+        self.assertEqual(0, result.returncode, result.stderr or result.stdout)
+        status = json.loads(result.stdout)
+        self.assertEqual('absent', status['hook'])
+        self.assertIs(status['can_install'], False)
+        self.assertEqual(['docs/guide.md'], status['checkable_paths'])
+
+    def test_given_only_rst_documentation_changes_when_status_runs_then_no_checkable_markdown_is_reported(self):
+        # Given an outgoing change to documentation outside the portable Markdown checker's input.
+        self.write('docs/setup.rst', 'Setup\n=====\n')
+        self.git('add', 'docs/setup.rst')
+        self.git('commit', '--quiet', '-m', 'Document setup in reStructuredText')
+
+        # When inspecting the outgoing candidate.
+        result = self.run_checker('status', '--base', self.base, '--head', 'HEAD')
+
+        # Then the documentation edit is visible without qualifying for the Markdown checker offer.
+        self.assertEqual(0, result.returncode, result.stderr or result.stdout)
+        status = json.loads(result.stdout)
+        self.assertEqual(['docs/setup.rst'], status['changed_paths'])
+        self.assertEqual([], status['checkable_paths'])
+
+    def test_given_an_offer_when_recorded_twice_then_later_status_remembers_it_without_a_hook(self):
+        # Given a fresh checkout where the offer can be recorded.
+        status_before = self.run_checker('status')
+        self.assertEqual(0, status_before.returncode, status_before.stderr or status_before.stdout)
+        self.assertIs(json.loads(status_before.stdout)['offered'], False)
+
+        # When two standalone invocations record the offer.
+        first = self.run_checker('mark-offered')
+        second = self.run_checker('mark-offered')
+
+        # Then each call succeeds and future status keeps the same remembered offer.
+        self.assertEqual(0, first.returncode, first.stderr or first.stdout)
+        self.assertEqual(0, second.returncode, second.stderr or second.stdout)
+        status = json.loads(self.run_checker('status').stdout)
+        self.assertIs(status['offered'], True)
+        self.assertEqual('absent', status['hook'])
+        self.assertEqual('', self.git('status', '--porcelain').stdout)
+
+    def test_given_default_hooks_when_install_is_requested_then_only_the_checker_hook_is_added(self):
+        # Given an ordinary repository with another executable Git hook.
+        other_hook = self.write('.git/hooks/pre-commit', '#!/bin/sh\nexit 0\n')
+        other_hook.chmod(0o755)
+        config = self.root / '.git/config'
+        config_before = config.read_bytes()
+
+        # When deliberately enabling the checker.
+        result = self.run_checker('install')
+
+        # Then only the new executable pre-push hook is added to native Git setup.
+        self.assertEqual(0, result.returncode, result.stderr or result.stdout)
+        hook = self.root / '.git/hooks/pre-push'
+        self.assertTrue(os.access(hook, os.X_OK))
+        self.assertEqual(b'#!/bin/sh\nexit 0\n', other_hook.read_bytes())
+        self.assertEqual(config_before, config.read_bytes())
+        status = json.loads(self.run_checker('status').stdout)
+        self.assertEqual('managed', status['hook'])
+        self.assertEqual('', self.git('status', '--porcelain').stdout)
+
+    def test_given_an_existing_hook_when_install_is_requested_then_git_config_and_hook_are_preserved(self):
+        # Given a user-owned executable pre-push hook at the configured hooks path.
+        hook = self.write('project-hooks/pre-push', '#!/bin/sh\nexit 42\n')
+        hook.chmod(0o755)
+        self.git('config', 'core.hooksPath', 'project-hooks')
+        config = self.root / '.git/config'
+        config_before = config.read_bytes()
+
+        # When requesting installation.
+        result = self.run_checker('install')
+
+        # Then the checker declines to take over the old hook or change the effective path.
+        self.assertEqual(1, result.returncode, result.stderr or result.stdout)
+        self.assertIn('hook', (result.stdout + result.stderr).lower())
+        self.assertEqual(b'#!/bin/sh\nexit 42\n', hook.read_bytes())
+        self.assertEqual(config_before, config.read_bytes())
+        self.assertFalse((self.root / '.git/hooks/pre-push').exists())
+
+    def create_local_remote(self, *, seed=True):
+        remote = self.workspace / 'remote.git'
+        self.git('init', '--bare', '--quiet', '--initial-branch=main', '--template=', str(remote))
+        self.git('remote', 'add', 'origin', str(remote))
+        if seed:
+            self.git('push', '--quiet', 'origin', 'main')
+        return remote
+
+    def install_checker(self):
+        installed = self.run_checker('install')
+        self.assertEqual(0, installed.returncode, installed.stderr or installed.stdout)
+
+    def test_given_an_installed_hook_when_pushing_a_broken_documentation_commit_then_the_remote_is_unchanged(self):
+        # Given a seeded local remote and a later commit with a broken link.
+        remote = self.create_local_remote()
+        self.install_checker()
+        self.write('docs/guide.md', '# Guide\n\n[Missing reference](missing.md)\n')
+        self.git('add', 'docs/guide.md')
+        self.git('commit', '--quiet', '-m', 'Add a bad link')
+
+        # When Git calls the installed pre-push hook for the existing remote branch.
+        result = self.git('push', 'origin', 'main', check=False)
+
+        # Then the hook rejects the actual candidate and leaves the remote at its old revision.
+        self.assertNotEqual(0, result.returncode, result.stdout)
+        self.assertIn('missing.md', result.stdout + result.stderr)
+        self.assertEqual(self.base, self.git(f'--git-dir={remote}', 'rev-parse', 'refs/heads/main').stdout.strip())
+
+    def test_given_a_code_only_commit_when_pushed_through_the_hook_then_the_remote_accepts_it(self):
+        # Given an installed checker and a later source-only commit.
+        remote = self.create_local_remote()
+        self.install_checker()
+        self.write('src/main.py', 'print("Hello")\n')
+        self.git('add', 'src/main.py')
+        self.git('commit', '--quiet', '-m', 'Update source')
+        head = self.git('rev-parse', 'HEAD').stdout.strip()
+
+        # When pushing the source change to the existing local remote.
+        result = self.git('push', 'origin', 'main', check=False)
+
+        # Then Git publishes the source revision without a documentation review failure.
+        self.assertEqual(0, result.returncode, result.stderr or result.stdout)
+        self.assertEqual(head, self.git(f'--git-dir={remote}', 'rev-parse', 'refs/heads/main').stdout.strip())
+
+    def test_given_no_remote_comparison_when_first_pushing_broken_docs_then_the_hook_checks_the_full_candidate(self):
+        # Given an empty local remote and a checkout with a broken committed link.
+        remote = self.create_local_remote(seed=False)
+        self.install_checker()
+        self.write('docs/guide.md', '# Guide\n\n[Missing reference](missing.md)\n')
+        self.git('add', 'docs/guide.md')
+        self.git('commit', '--quiet', '-m', 'Add a bad link')
+
+        # When Git supplies an all-zero previous object for the first push.
+        result = self.git('push', 'origin', 'main', check=False)
+
+        # Then the whole candidate is checked and the remote branch is never created.
+        self.assertNotEqual(0, result.returncode, result.stdout)
+        self.assertIn('missing.md', result.stdout + result.stderr)
+        remote_refs = self.git(f'--git-dir={remote}', 'for-each-ref', 'refs/heads/main').stdout
+        self.assertEqual('', remote_refs)
+
+    def test_given_an_existing_remote_feature_when_deleted_then_the_hook_allows_a_deletion_only_push(self):
+        # Given a remote feature branch and the installed hook.
+        remote = self.create_local_remote()
+        self.git('push', '--quiet', 'origin', 'HEAD:refs/heads/feature')
+        self.install_checker()
+
+        # When Git requests only deletion of the remote feature.
+        result = self.git('push', 'origin', '--delete', 'feature', check=False)
+
+        # Then the feature is removed without trying to inspect a deleted candidate.
+        self.assertEqual(0, result.returncode, result.stderr or result.stdout)
+        remote_refs = self.git(f'--git-dir={remote}', 'for-each-ref', 'refs/heads/feature').stdout
+        self.assertEqual('', remote_refs)
+
+    def test_given_a_failed_evaluation_when_the_staged_index_changes_then_the_stale_verdict_is_discarded(self):
+        # Given a staged document and an evaluator whose review spans another actor's index update.
+        self.write('docs/guide.md', '# Candidate guide\n')
+        self.git('add', 'docs/guide.md')
+        checker_spec = importlib.util.spec_from_file_location('bundled_checker_under_test', CHECKER)
+        checker = importlib.util.module_from_spec(checker_spec)
+        checker_spec.loader.exec_module(checker)
+
+        def evaluate(snapshot, _entries, paths, identity, _delta):
+            self.assertEqual('# Candidate guide\n', (snapshot / 'docs/guide.md').read_text(encoding='utf-8'))
+            self.write('docs/guide.md', '# Replacement staged by the author\n')
+            self.git('add', 'docs/guide.md')
+            finding = {'path': 'docs/guide.md', 'line': 1, 'category': 'contradiction',
+                       'explanation': 'The old candidate disagrees with its requirements.',
+                       'canonical_owner': 'docs/guide.md', 'evidence': 'Title of the reviewed snapshot.'}
+            review = {'status': 'fail', 'index_identity': identity, 'reviewed_paths': paths, 'findings': [finding]}
+            return {'status': 'fail', 'diagnostics': [finding['explanation']], 'review': review}
+
+        # When the checker completes the staged review.
+        with mock.patch.dict(os.environ, self.env, clear=True):
+            report = checker.check(self.root, evaluate=evaluate)
+
+        # Then no result or finding from the old candidate is accepted for the new index.
+        self.assertEqual('fail', report['status'])
+        self.assertIn('Git index changed during review', '\n'.join(report['diagnostics']))
+        self.assertIsNone(report['review'])
+        self.assertEqual('# Replacement staged by the author\n', self.git('show', ':docs/guide.md').stdout)
+
+    @unittest.skipUnless(os.name == 'posix', 'The fixture requires native Git symlink support')
+    def test_given_an_unchanged_tracked_doc_symlink_when_checking_source_only_changes_then_the_check_skips(self):
+        # Given a historical Markdown symlink and a new staged source file.
+        external = self.workspace / 'legacy-target.md'
+        external.write_text('# Legacy target\n', encoding='utf-8')
+        (self.root / 'docs/legacy.md').symlink_to(external)
+        self.git('add', 'docs/legacy.md')
+        self.git('commit', '--quiet', '-m', 'Preserve a historical documentation link')
+        self.write('src/main.py', 'print("Hello")\n')
+        self.git('add', 'src/main.py')
+
+        # When the checker inspects the source-only candidate.
+        result = self.run_checker('check')
+
+        # Then the unrelated historical link cannot turn the documented skip into a failure.
+        self.assertEqual(0, result.returncode, result.stderr or result.stdout)
+        report = json.loads(result.stdout)
+        self.assertEqual('skipped', report['status'])
+        self.assertEqual([], report['changed_paths'])
+        self.assertTrue((self.root / 'docs/legacy.md').is_symlink())
+
+    def test_given_a_link_in_an_html_comment_when_checked_then_the_inert_example_is_ignored(self):
+        # Given a changed guide with a commented-out example and a working visible link.
+        self.write('docs/guide.md', '# Guide\n\n<!-- An example\n[Setup](missing.md)\n-->\n\n[Guide](#guide)\n')
+        self.git('add', 'docs/guide.md')
+
+        # When the staged document is reviewed.
+        result = self.run_checker('check')
+
+        # Then the invisible example does not count as a broken link.
+        self.assertEqual(0, result.returncode, result.stderr or result.stdout)
+        self.assertEqual('pass', json.loads(result.stdout)['status'])
+
+    def test_given_a_hook_in_the_main_worktree_when_a_new_sibling_pushes_then_the_hook_does_not_gate_it(self):
+        # Given a main-worktree opt-in followed by a new linked sibling with a broken documentation commit.
+        remote = self.create_local_remote()
+        self.git('push', '--quiet', 'origin', 'HEAD:refs/heads/sibling')
+        self.install_checker()
+        sibling = self.workspace / 'sibling'
+        self.git('worktree', 'add', '--quiet', '-b', 'sibling', str(sibling))
+        (sibling / 'docs/guide.md').write_text('# Guide\n\n[Missing reference](missing.md)\n', encoding='utf-8')
+        self.git('-C', str(sibling), 'add', 'docs/guide.md')
+        self.git('-C', str(sibling), 'commit', '--quiet', '-m', 'Add sibling documentation')
+        head = self.git('-C', str(sibling), 'rev-parse', 'HEAD').stdout.strip()
+
+        # When the sibling pushes without opting into the documentation hook.
+        result = self.git('-C', str(sibling), 'push', 'origin', 'sibling', check=False)
+
+        # Then the main worktree's opt-in does not block the sibling's push.
+        self.assertEqual(0, result.returncode, result.stderr or result.stdout)
+        remote_head = self.git(f'--git-dir={remote}', 'rev-parse', 'refs/heads/sibling').stdout.strip()
+        self.assertEqual(head, remote_head)
+
+    def test_given_an_indented_code_example_when_checked_then_its_literal_markdown_link_is_ignored(self):
+        # Given a document with a link-shaped literal in an indented code block.
+        self.write('docs/guide.md', '# Guide\n\n    [Example](missing.md)\n\n[Guide](#guide)\n')
+        self.git('add', 'docs/guide.md')
+
+        # When checking the staged Markdown change.
+        result = self.run_checker('check')
+
+        # Then the indented example is code and the remaining link resolves.
+        self.assertEqual(0, result.returncode, result.stderr or result.stdout)
+        self.assertEqual('pass', json.loads(result.stdout)['status'])
+
+    def test_given_a_literal_heading_that_collides_with_a_duplicate_slug_when_checked_then_its_anchor_resolves(self):
+        # Given the repeated heading already occupies the literal heading's initial slug.
+        self.write('docs/guide.md', '# Topic\n\n# Topic\n\n# Topic-1\n\n[Third heading](#topic-1-1)\n')
+        self.git('add', 'docs/guide.md')
+
+        # When the checker resolves the rendered slug of the third heading.
+        result = self.run_checker('check')
+
+        # Then the repeated and literal headings get distinct anchors.
+        self.assertEqual(0, result.returncode, result.stderr or result.stdout)
+        self.assertEqual('pass', json.loads(result.stdout)['status'])
