@@ -113,6 +113,38 @@ class DocumentationCheckerTests(unittest.TestCase):
         self.assertEqual('skipped', report['status'])
         self.assertEqual([], report['changed_paths'])
 
+    def test_committed_capture_preserves_tree_identity_and_only_generates_requested_delta(self):
+        self.write('docs/committed.md', '# Committed candidate\n')
+        self.git('add', 'docs/committed.md')
+        self.git('commit', '--quiet', '-m', 'Add committed documentation')
+        head = self.git('rev-parse', 'HEAD').stdout.strip()
+        committed_object = self.git('rev-parse', f'{head}:docs/committed.md').stdout.strip()
+        checker_spec = importlib.util.spec_from_file_location('bundled_checker_under_test', CHECKER)
+        checker = importlib.util.module_from_spec(checker_spec)
+        checker_spec.loader.exec_module(checker)
+
+        with mock.patch.dict(os.environ, self.env, clear=True):
+            with mock.patch.object(checker, '_diff', wraps=checker._diff) as diff:
+                metadata = checker.capture_candidate(self.root, base_sha=self.base, head_sha=head)
+            self.assertFalse(any('--binary' in call.args for call in diff.call_args_list))
+
+            self.write('docs/committed.md', '# Different staged content\n')
+            self.write('docs/staged.md', '# Staged-only document\n')
+            self.git('add', 'docs')
+            with_delta = checker.capture_candidate(self.root, base_sha=self.base, head_sha=head, include_delta=True)
+
+        self.assertEqual(['docs/committed.md'], metadata.paths)
+        self.assertEqual(metadata.paths, with_delta.paths)
+        self.assertEqual(metadata.entries, with_delta.entries)
+        self.assertEqual(checker.index_identity(metadata.entries), checker.index_identity(with_delta.entries))
+        self.assertCountEqual(['docs/committed.md', 'docs/guide.md'], [entry['path'] for entry in metadata.entries])
+        self.assertTrue(all(entry['stage'] == 0 for entry in metadata.entries))
+        self.assertIn({'path': 'docs/committed.md', 'mode': '100644', 'oid': committed_object, 'stage': 0},
+                      metadata.entries)
+        self.assertEqual(b'', metadata.delta)
+        self.assertIn(b'+# Committed candidate', with_delta.delta)
+        self.assertNotIn(b'Different staged content', with_delta.delta)
+
     def test_given_an_unconfigured_checkout_when_outgoing_docs_are_inspected_then_status_is_read_only(self):
         # Given committed documentation, a clean index and no hook.
         self.write('docs/guide.md', '# Updated guide\n')
@@ -403,3 +435,52 @@ class DocumentationCheckerTests(unittest.TestCase):
         # Then the repeated and literal headings get distinct anchors.
         self.assertEqual(0, result.returncode, result.stderr or result.stdout)
         self.assertEqual('pass', json.loads(result.stdout)['status'])
+
+    def test_heading_anchors_follow_visible_text_and_preserve_literal_underscores(self):
+        self.write('docs/guide.md', '# _Installation_\n\n# Use <code>foo</code>\n\n'
+                   '# Use `_name_`\n\n# Copy local_file_name\n\n'
+                   '[Install](#installation) [Usage](#use-foo)\n'
+                   '[Literal code](#use-_name_) [File name](#copy-local_file_name)\n')
+        self.git('add', 'docs/guide.md')
+
+        result = self.run_checker('check')
+
+        self.assertEqual(0, result.returncode, result.stderr or result.stdout)
+        self.assertEqual('pass', json.loads(result.stdout)['status'])
+
+    def test_single_dash_setext_heading_retains_its_anchor(self):
+        self.write('docs/guide.md', 'Installation\n-\n\n[Install](#installation)\n')
+        self.git('add', 'docs/guide.md')
+
+        result = self.run_checker('check')
+
+        self.assertEqual(0, result.returncode, result.stderr or result.stdout)
+        self.assertEqual('pass', json.loads(result.stdout)['status'])
+
+    def test_quoted_fences_ignore_examples_and_end_at_their_quote_boundary(self):
+        self.write('docs/guide.md', '> > ```markdown\n> > [Closed example](closed.md)\n> > ```\n'
+                   '> >\n> > ```markdown\n> > [Unclosed example](unclosed.md)\n>\n> [Live link](live.md)\n')
+        self.git('add', 'docs/guide.md')
+
+        result = self.run_checker('check')
+
+        self.assertEqual(1, result.returncode, result.stderr or result.stdout)
+        self.assertEqual(["docs/guide.md:8: missing local link target 'live.md'"], json.loads(result.stdout)['diagnostics'])
+
+    def test_list_continuation_indentation_distinguishes_live_links_from_indented_code(self):
+        self.write('docs/guide.md', '- Instructions:\n\n    [Live link](live.md)\n\n      [Code example](example.md)\n')
+        self.git('add', 'docs/guide.md')
+
+        result = self.run_checker('check')
+
+        self.assertEqual(1, result.returncode, result.stderr or result.stdout)
+        self.assertEqual(["docs/guide.md:3: missing local link target 'live.md'"], json.loads(result.stdout)['diagnostics'])
+
+    def test_ordered_marker_starting_at_two_does_not_interrupt_a_paragraph(self):
+        self.write('docs/guide.md', 'Paragraph\n2. continued\n\n      [Example](example.md)\n\n[Live](live.md)\n')
+        self.git('add', 'docs/guide.md')
+
+        result = self.run_checker('check')
+
+        self.assertEqual(1, result.returncode, result.stderr or result.stdout)
+        self.assertEqual(["docs/guide.md:6: missing local link target 'live.md'"], json.loads(result.stdout)['diagnostics'])

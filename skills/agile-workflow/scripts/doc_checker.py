@@ -31,7 +31,13 @@ OFFER_MARKER = "agile-workflow-doc-checker-offered"
 HOOK_MARKER = "# Agile Workflow documentation checker"
 OBJECT_NAME = re.compile(r"[a-f0-9]{40}|[a-f0-9]{64}")
 FENCE = re.compile(r"^ {0,3}(~{3,}|`{3,})(.*)$")
+BLOCK_QUOTE = re.compile(r"^ {0,3}>")
+LIST_MARKER = re.compile(r"^ {0,3}(?:[-+*]|([0-9]{1,9})[.)])(?=[ \t]|$)")
+THEMATIC_BREAK = re.compile(r"^ {0,3}(?:(?:-[ \t]*){3,}|(?:\*[ \t]*){3,}|(?:_[ \t]*){3,})$")
 CODE_SPAN = re.compile(r"(?<!`)(`+)(?!`).*?(?<!`)\1(?!`)")
+INLINE_LITERAL = re.compile(r"\\[\\`_<]|" + CODE_SPAN.pattern)
+HTML_TAG = re.compile(r'''</?[A-Za-z][A-Za-z0-9-]*(?:[ \t](?:"[^"]*"|'[^']*'|[^<>"'])*)?/?>''')
+UNDERSCORE_EMPHASIS = re.compile(r"(?<!\w)(_{1,3})(?![\s_])(.+?)(?<![\s_])\1(?!\w)")
 DESTINATION = r"(?:<(?P<angle>[^>]+)>|(?P<bare>(?:\\.|[^()\s<>\\]|\([^()\s]*\))*))"
 INLINE_LINK = re.compile(r"(?<!\\)\[(?P<label>(?:\\.|[^\]\\])*)\]\(\s*" + DESTINATION + r"(?=\s|\))")
 REFERENCE_LINK = re.compile(r"^ {0,3}\[(?!\^)[^\]]+\]:\s*" + DESTINATION + r"(?=\s|$)")
@@ -146,12 +152,6 @@ def _diff(root: Path, comparison: list[str], *options: str, environment: dict | 
                                     *options, *comparison, "--", environment=environment))
 
 
-def changed_paths(root: Path, base_sha: str | None = None) -> list[str]:
-    """List relevant changes in the selected index relative to the base or HEAD."""
-    comparison = [base_sha] if base_sha is not None else []
-    return _names(_diff(root, comparison, "--cached", "--name-only", "-z"))
-
-
 def validate_entries(entries: list[dict]) -> None:
     """Reject unresolved and nonregular indexed documentation before materialization."""
     for entry in entries:
@@ -241,7 +241,9 @@ def _capture_tree(root: Path, base_sha: str | None, head_sha: str, include_delta
     return Candidate(entries, paths, delta)
 
 
-def _capture(root: Path, base_sha: str | None, head_sha: str | None, include_delta: bool = False) -> Candidate:
+def capture_candidate(root: Path, base_sha: str | None = None, head_sha: str | None = None,
+                      include_delta: bool = False) -> Candidate:
+    """Read one staged index or exact commit, with the binary diff available on request."""
     base = _commit(root, base_sha) if base_sha is not None else None
     if head_sha is not None:
         return _capture_tree(root, base, _commit(root, head_sha), include_delta)
@@ -273,21 +275,115 @@ def _without_comments(line: str, in_comment: bool) -> tuple[str, bool]:
     return "".join(visible), in_comment
 
 
+def _expand_indent(line: str, column: int = 0) -> str:
+    content = line.lstrip(" \t")
+    indent = line[:len(line) - len(content)]
+    offset = column % 4
+    return (" " * offset + indent).expandtabs(4)[offset:] + content
+
+
+def _after_quote(line: str, column: int) -> tuple[str, int] | None:
+    match = BLOCK_QUOTE.match(line)
+    if match is None:
+        return None
+    width = match.end()
+    content = _expand_indent(line[width:], column + width)
+    padding = int(content.startswith(" "))
+    return content[padding:], width + padding
+
+
+def _after_list_marker(line: str, column: int, in_paragraph: bool) -> tuple[str, int] | None:
+    match = LIST_MARKER.match(line)
+    if match is None or THEMATIC_BREAK.fullmatch(line):
+        return None
+    width = match.end()
+    content = _expand_indent(line[width:], column + width)
+    has_content = bool(content.strip())
+    ordered_start = match[1]
+    if in_paragraph and (not has_content or (ordered_start is not None and int(ordered_start) != 1)):
+        return None
+    padding = len(content) - len(content.lstrip(" "))
+    if not has_content or not 1 <= padding <= 4:
+        padding = 1
+    return content[padding:], width + padding
+
+
+def _continue_container(line: str, column: int, indent: int | None) -> tuple[str, int] | None:
+    if indent is None:
+        return _after_quote(line, column)
+    if line.strip() and not line.startswith(" " * indent):
+        return None
+    return line[indent:], indent
+
+
+def _continue_containers(line: str, containers: list[int | None]) -> tuple[str, int, int]:
+    column = 0
+    for depth, indent in enumerate(containers):
+        continuation = _continue_container(line, column, indent)
+        if continuation is None:
+            return line, column, depth
+        line, width = continuation
+        column += width
+    return line, column, len(containers)
+
+
+def _open_containers(line: str, column: int, containers: list[int | None], in_paragraph: bool) -> str:
+    while True:
+        quote = _after_quote(line, column)
+        if quote is not None:
+            line, width = quote
+            containers.append(None)
+            column += width
+            in_paragraph = False
+            continue
+        item = _after_list_marker(line, column, in_paragraph)
+        if item is None:
+            return line
+        line, width = item
+        containers.append(width)
+        column += width
+        in_paragraph = False
+
+
+def _is_paragraph_text(line: str, in_paragraph: bool) -> bool:
+    if not line.strip() or (in_paragraph and SETEXT.fullmatch(line)):
+        return False
+    return not any(pattern.match(line) for pattern in (HEADING, THEMATIC_BREAK, REFERENCE_LINK))
+
+
 def _markdown_lines(content: str):
+    # Quote prefixes and list content indentation establish the scope of code blocks.
+    containers: list[int | None] = []  # A quote has an explicit marker instead of an indentation width.
     marker = None
     in_comment = False
-    for number, line in enumerate(content.splitlines(), 1):
+    in_paragraph = False
+    for number, raw_line in enumerate(content.splitlines(), 1):
+        previous_depth = len(containers)
+        line, column, retained = _continue_containers(_expand_indent(raw_line), containers)
+        if retained < previous_depth:
+            del containers[retained:]
+            marker = None
+            in_comment = False
+            in_paragraph = False
+        if not marker and not in_comment:
+            line = _open_containers(line, column, containers, in_paragraph)
+        if previous_depth != retained or retained != len(containers):
+            # A setext underline cannot reach text outside its container.
+            in_paragraph = False
+            yield number, ""
+
         match = FENCE.match(line)
         if marker:
-            if match and match[1].startswith(marker) and not match[2].strip():
-                marker = None
+            marker = None if match and match[1].startswith(marker) and not match[2].strip() else marker
             continue
         if match and not in_comment:
             marker = match[1]
+            in_paragraph = False
             continue
-        if not in_comment and line.expandtabs(4).startswith("    "):
+        if not in_comment and line.startswith("    "):
             continue
         visible, in_comment = _without_comments(line, in_comment)
+        in_paragraph = _is_paragraph_text(visible, in_paragraph)
         yield number, visible
 
 
@@ -301,8 +397,26 @@ def _destinations(content: str):
             yield number, match["angle"] or match["bare"] or ""
 
 
+def _save_heading_literal(match: re.Match[str], literals: list[str]) -> str:
+    if match[1] is None:
+        literal = match[0][1:]
+    else:
+        width = len(match[1])
+        literal = match[0][width:-width]
+        if literal.startswith(" ") and literal.endswith(" ") and literal.strip(" "):
+            literal = literal[1:-1]
+    marker = f"\0{len(literals)}\0"
+    literals.append(literal)
+    return marker
+
+
 def _heading_slug(text: str) -> str:
-    rendered = INLINE_LINK.sub(lambda match: match["label"], text)
+    literals: list[str] = []
+    # Protect code spans and escaped punctuation before removing inline markup.
+    rendered = INLINE_LITERAL.sub(lambda match: _save_heading_literal(match, literals), text.replace("\0", "\ufffd"))
+    rendered = INLINE_LINK.sub(lambda match: match["label"], rendered)
+    rendered = UNDERSCORE_EMPHASIS.sub(r"\2", HTML_TAG.sub("", rendered))
+    rendered = re.sub(r"\0(\d+)\0", lambda match: literals[int(match[1])], rendered)
     return re.sub(r"\s", "-", re.sub(r"[^\w\s-]", "", rendered.strip().lower()))
 
 
@@ -420,7 +534,7 @@ def _scope(base_sha: str | None, head_sha: str | None) -> str:
 
 
 def _check_candidate(root: Path, result: dict, base_sha: str | None, head_sha: str | None, evaluate) -> None:
-    candidate = _capture(root, base_sha, head_sha, include_delta=evaluate is not None)
+    candidate = capture_candidate(root, base_sha, head_sha, include_delta=evaluate is not None)
     identity = index_identity(candidate.entries)
     result.update(index_identity=identity, changed_paths=candidate.paths)
     if head_sha is None and candidate.paths:
@@ -561,7 +675,7 @@ def _can_install(root: Path, git_dir: Path, hook_status: str) -> bool:
 
 
 def _status(root: Path, base_sha: str | None, head_sha: str | None) -> dict:
-    candidate = _capture(root, base_sha, head_sha)
+    candidate = capture_candidate(root, base_sha, head_sha)
     hook = _git_path(root, "--git-path", "hooks/pre-push")
     marker = _marker(root)
     hook_status = _hook_status(hook, marker.parent)
