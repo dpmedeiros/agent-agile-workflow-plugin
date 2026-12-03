@@ -2,9 +2,26 @@
 
 ## Resolve work
 
-Search the authoritative tracker, plans, and relevant branches for the existing outcome. Confirm the owning project, stable identifier, parent, and current scope. Reuse equivalent work and resolve ambiguous ownership before changing any record. Preserve unrelated edits and the destination's visibility.
+Search the authoritative tracker, plans, and relevant branches for the existing outcome. Look in the parent milestone or investigation for candidates that lack a separate work record. Confirm the owning project, stable identifier, parent, and current scope. Reuse equivalent work and resolve ambiguous ownership before changing any record. Preserve unrelated edits and the destination's visibility.
 
-If the project lacks an established layout, use the tracker or repository location the maintainer designates. For a project without a tracker, repository Markdown can hold one Epic or Story per record and Tasks on their owning Story. Allocate identifiers using the project's convention. Check current records and available history for prior assignments and keep existing identifiers stable through moves and splits.
+Allocate identifiers using the project's convention. Check current records and available history for prior assignments, including deleted records and removed Task entries. Keep existing identifiers stable through moves and splits and reserve retired identifiers.
+
+### Default Markdown locations
+
+Use the tracker or location the project designates for each kind of work record. If the project has no established location for a record type, use these Markdown paths relative to the owning repository's root.
+
+| Record | Default location |
+| --- | --- |
+| Epic | `docs/epics/<epic-id>.md` |
+| Story | `docs/stories/<story-id>.md` |
+| Feature | A grouping in the parent Epic, when useful |
+| Task | The Tasks section of its owning Story |
+
+Link each Story from its Epic. Keep existing records at their established locations unless the user asks to move them.
+
+## Find or record a bug
+
+Search the project's bug tracker for an existing report. For an authorized new report, include expected and actual behavior, reproduction steps, and the affected version and environment. Follow the project's rules for reproduction data. Link the report from the fix when handing it off. Use the report to [assess readiness](approvals.md) for the proposed fix.
 
 ## Select a template
 
@@ -22,6 +39,10 @@ Read the selected template before drafting. Fill its required sections, preserve
 | Task | A bounded implementation or verification activity that contributes to a Story. Record its outcome, dependencies, current state, and checks. |
 
 Keep work that jointly delivers one outcome together as Tasks. Keep necessary failure handling, recovery, compatibility, and user guidance in the same outcome. Follow the project's design and checklist conventions for substantive design choices and execution detail.
+
+### Check acceptance coverage
+
+Reuse applicable requirements. Link the exact governing sections and use stable requirement and acceptance IDs where available. Map each in-scope requirement to observable acceptance criteria that cover its full behavior, including required failure and recovery. Resolve coverage gaps before approval and link the planned checks from the project's Task checklist or equivalent.
 
 ## Record and reconcile changes
 
