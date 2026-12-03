@@ -26,6 +26,6 @@ Apply [implementation readiness](#check-implementation-readiness) before startin
 
 ## Check implementation readiness
 
-Before implementation or dispatching a writing agent, verify the required [current-scope approvals](#check-existing-approval), satisfied prerequisites, a feasible implementation and verification approach, and authorization for the proposed action. When the project allows provisional work, require explicit scope and authorization for that work, identify its checks, and keep the formal approval pending. Reconcile any provisional result with the reviewed scope before presenting it for acceptance.
+Before implementation or dispatching a writing agent, verify the required [current-scope approvals](#check-existing-approval), satisfied prerequisites, a feasible implementation and verification approach, and authorization for the proposed action. When the project allows provisional work, require explicit authorization for a bounded scope. Record the authorized scope and planned checks, and keep formal approval pending. Reconcile any provisional result with the reviewed scope before presenting it for acceptance.
 
 Apply the project's review requirements to consequential design or implementation decisions. Track design approval, implementation authorization, delivery acceptance, and publication or merge authority separately. If readiness is incomplete, report the specific prerequisite or decision needed.

@@ -2,7 +2,7 @@
 
 ## Start or resume a Story or Task
 
-Resolve the [current work record](records.md), inspect the current worktree or change set, then confirm [readiness](approvals.md). Select the next incomplete Task with satisfied dependencies. Update its current state when authorized and follow the project's implementation and verification roles. When resuming, reconcile scope, design, code, and applicable verification evidence before making changes. At handoff, record the branch or worktree, current changes, blockers, and next action in the project's handoff channel.
+Resolve the [current work record](records.md), inspect the current worktree or change set, then confirm [readiness](approvals.md). Select the next incomplete Task with satisfied dependencies. Update its current state when authorized and follow the project's implementation and verification roles. When resuming, reconcile scope, design, code, and applicable verification evidence before making changes. At handoff, record the branch and worktree when applicable, changed files, blockers, and next action in the project's handoff channel.
 
 ## Resolve a Story or Epic
 
