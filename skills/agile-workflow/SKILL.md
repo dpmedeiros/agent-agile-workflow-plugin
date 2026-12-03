@@ -9,7 +9,7 @@ Read the target project's agent and contribution guidance. Locate its authoritat
 
 | Requested action | Procedure |
 | --- | --- |
-| Find, create, or update Epics, Features, Stories, or Tasks | [Work records](references/records.md) |
+| Find, create, or update Epics, Features, Stories, or Tasks | [Work records and default locations](references/records.md) |
 | Split, defer, promote, or investigate scope | [Scope and investigations](references/scope-and-investigations.md) |
 | Review a Story or assess readiness to implement | [Readiness and approval](references/approvals.md) |
 | Start, resume, or complete a Story or Task | [Delivery](references/delivery.md) |

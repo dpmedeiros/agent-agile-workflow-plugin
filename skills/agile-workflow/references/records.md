@@ -4,7 +4,20 @@
 
 Search the authoritative tracker, plans, and relevant branches for the existing outcome. Confirm the owning project, stable identifier, parent, and current scope. Reuse equivalent work and resolve ambiguous ownership before changing any record. Preserve unrelated edits and the destination's visibility.
 
-If the project lacks an established layout, use the tracker or repository location the maintainer designates. For a project without a tracker, repository Markdown can hold one Epic or Story per record and Tasks on their owning Story. Allocate identifiers using the project's convention. Check current records and available history for prior assignments and keep existing identifiers stable through moves and splits.
+Allocate identifiers using the project's convention. Check current records and available history for prior assignments and keep existing identifiers stable through moves and splits.
+
+### Default Markdown locations
+
+Use the tracker or location the project designates for each kind of work record. If the project has no established location for a record type, use these Markdown paths relative to the owning repository's root.
+
+| Record | Default location |
+| --- | --- |
+| Epic | `docs/epics/<epic-id>.md` |
+| Story | `docs/stories/<story-id>.md` |
+| Feature | A grouping in the parent Epic, when useful |
+| Task | The Tasks section of its owning Story |
+
+Link each Story from its Epic. Keep existing records at their established locations unless the user asks to move them.
 
 ## Select a template
 
