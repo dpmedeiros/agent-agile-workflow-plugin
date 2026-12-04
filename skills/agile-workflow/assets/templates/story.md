@@ -25,7 +25,9 @@ Parent Epic: [Epic ID and link]
 
 | Task | Outcome and check | Dependency | State |
 | --- | --- | --- | --- |
-| [Task ID or title] | [Engineering result and evidence] | [Prerequisite or none] | [Current state] |
+| [Task ID or title] | [Engineering result, linked acceptance criterion, planned check, and expected result. Include a failure case where it applies.] | [Prerequisite or none] | [Current state] |
+
+<!-- Link a separate execution checklist when Task order, dependencies, or checks need more detail. -->
 
 ## Review and delivery
 
