@@ -1,6 +1,6 @@
 # Review Story documents and check readiness
 
-Use the project's review and approval rules for the work item. For a bug or security fix, use the report or finding to establish the authorized scope and apply the project's review process for that change.
+Use the project's review and approval rules for the work item.
 
 ## Find governing sources
 
@@ -26,6 +26,8 @@ Apply [implementation readiness](#check-implementation-readiness) before startin
 
 ## Check implementation readiness
 
-Before implementation or dispatching a writing agent, verify the required [current-scope approvals](#check-existing-approval), satisfied prerequisites, a feasible implementation and verification approach, and authorization for the proposed action. When the project allows provisional work, require explicit authorization for a bounded scope. Record the authorized scope and planned checks, and keep formal approval pending. Reconcile any provisional result with the reviewed scope before presenting it for acceptance.
+Before implementation or dispatching a writing agent, identify the governing work record. For a standalone bug or security fix, use the report or finding as the work record and confirm the expected behavior. Apply the project's review process to the actual change. Verify the required [current-scope approvals](#check-existing-approval), satisfied prerequisites, a feasible implementation and verification approach, and authorization for the proposed action.
+
+When the project allows provisional work, require explicit authorization for a bounded scope. Record the permitted changes, any environment and data limits, the planned checks, and where to pause for another review or authorization. Keep formal approval pending and reconcile the provisional result with the reviewed scope before presenting it for acceptance. For example, if a maintainer authorizes testing an isolated fix against disposable data and it turns out to require a migration, pause before expanding the work. Reassess its review requirements and check readiness for the expanded scope before proceeding.
 
 Apply the project's review requirements to consequential design or implementation decisions. Track design approval, implementation authorization, delivery acceptance, and publication or merge authority separately. One message can grant design approval and implementation authorization when it explicitly grants each. Follow any project rule requiring separate sign-offs. If readiness is incomplete, report the specific prerequisite or decision needed.

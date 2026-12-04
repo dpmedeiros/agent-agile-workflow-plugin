@@ -12,8 +12,8 @@ Read the target project's agent and contribution guidance. Locate its authoritat
 | Find, create, or update Epics, Features, Stories, or Tasks | [Work records and default locations](references/records.md) |
 | Find or record a bug | [Bug intake](references/records.md#find-or-record-a-bug) |
 | Prioritize, split, defer, promote, or investigate scope | [Scope and investigations](references/scope-and-investigations.md) |
-| Review a Story's documents, check or record approval, or assess readiness to implement | [Review, approval, and readiness](references/approvals.md) |
-| Start, resume, or complete a Story or Task | [Delivery](references/delivery.md) |
+| Review a Story's documents, check or record approval, or assess readiness to implement a Story or fix | [Review, approval, and readiness](references/approvals.md) |
+| Start, resume, or complete delivery | [Story and Task delivery](references/delivery.md) or [standalone fixes](references/delivery.md#deliver-a-standalone-fix) |
 | Prepare a Git push | [Documentation checker offer](references/delivery.md#before-a-documentation-push) |
 
 For read-only requests, report the current evidence and any missing decision. Before an authorized edit, identify the owning record and use the project's procedure for synchronizing affected records and summaries.

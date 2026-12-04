@@ -44,6 +44,8 @@ Keep work that jointly delivers one outcome together as Tasks. Keep necessary fa
 
 Reuse applicable requirements. Link the exact governing sections and use stable requirement and acceptance IDs where available. Map each in-scope requirement to observable acceptance criteria that cover its full behavior, including required failure and recovery. Resolve coverage gaps before approval and link the planned checks from the project's Task checklist or equivalent.
 
+When a requirements document covers multiple work items or includes deferred scope, also check delivery ownership across the document. Identify the delivering work item or explicit deferral for each requirement clause, including clauses outside the current Story and parts of split requirements. Flag gaps and recheck the affected assignments when the sources, work items, or deferrals change.
+
 ## Record and reconcile changes
 
 Keep proposed membership provisional until the scope owner selects it. For an authorized change, update the owning record, parent membership, dependencies, and required indexes. Synchronize configured board summaries and run any project inventory check. Preserve requirements identifiers and completed work evidence across moves. Check [readiness](approvals.md) before treating selected work as implementation-ready.

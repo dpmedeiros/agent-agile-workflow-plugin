@@ -10,6 +10,12 @@ Mark a Task complete after its outcome and checks pass. Compare delivered behavi
 
 Update parent status using actual delivery evidence. Complete an Epic when every selected required Story is accepted, integration criteria pass, and required blockers are resolved. Record any wider release evidence against its own criteria. Keep deferred extensions visible in their own records and preserve accepted work.
 
+## Deliver a standalone fix
+
+Use the bug report or security finding and check [implementation readiness](approvals.md#check-implementation-readiness) when starting or resuming work. Recheck readiness if the proposed fix widens in scope or impact.
+
+Verify the reported regression, the expected result, and affected legitimate behavior. At handoff, link the report or finding and record the tested revision, relevant checks and results, and any evidence gaps. Follow the project's rules for updating the work record and reporting evidence.
+
 ## Verify availability before handoff
 
 When a project tracks feature availability, update affected claims and link the implementation and verification evidence. Record the tested revision and results in the linked review or verification record. Describe what users can do at the tested revision. When a feature and its status entry ship together, use wording that stays accurate after merge. Name a separate branch when readers need it to use the feature.
