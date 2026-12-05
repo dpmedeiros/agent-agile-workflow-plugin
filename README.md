@@ -33,6 +33,15 @@ claude plugin install agile-workflow@agile-workflow
 
 Start a new Claude Code session in your project and run `/agile-workflow:agile-workflow` with your request. The [Claude Code marketplace guide](https://code.claude.com/docs/en/plugins/create-marketplace) describes local marketplaces.
 
+## Use the administrative agent
+
+Ask the coordinating agent to assign `administrative-agent` a bounded task, such as reconciling an approved status update against the tracker. The [delivery reference](skills/agile-workflow/references/delivery.md#administrative-work) defines the handoff and evidence to return.
+
+- **Codex.** To opt in, inspect [the role file](codex/agents/administrative-agent.toml) in a trusted plugin checkout. Copy it to your project's `.codex/agents/` after checking for filename and role-name conflicts with existing agents. Keep existing definitions and resolve any collision before copying. In a new session in the trusted project, ask Codex to use `administrative-agent`. See the [Codex custom agent guide](https://learn.chatgpt.com/docs/agent-configuration/subagents#custom-agents).
+- **Claude Code.** The installed plugin exposes `agile-workflow:administrative-agent`. Select it by its scoped name in a new session. Its [role file](agents/administrative-agent.md) requests Haiku 5.5, which requires Claude Code 2.1.293 or later. Check the model and effort under `/tasks` for the running agent. [Plugin subagents](https://code.claude.com/docs/en/sub-agents#choose-the-subagent-scope) · [Model requirements](https://code.claude.com/docs/en/model-config#available-models)
+
+For coordination in the main session, GPT-6.2 Sol at `xhigh` or Claude Opus 5.5 at `xhigh` are suggested where available. If the requested admin model or effort is unavailable, use deterministic tools or choose an alternative allowed by the project and runtime. Set an approved override in the project's Codex role file or a separately named project-local Claude agent. Check the effective setting and report substitutions. Keep managed settings and use the existing authorization for the provider and billing.
+
 ## Use it in a project
 
 Point the agent to the authoritative work records and approval rules in the project's agent guidance. For example, specify where to find the issue tracker and templates, who can approve implementation, and how to update release status.

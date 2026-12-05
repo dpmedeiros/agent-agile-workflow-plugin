@@ -8,7 +8,7 @@ Read the work item's current scope, dependencies, and recorded approvals. Follow
 
 ## Review current scope
 
-Use the maintainer's chosen review format and complete the project's required review steps. Identify the behavior awaiting review in the [governing sources](#find-governing-sources) and [check acceptance coverage](records.md#check-acceptance-coverage). Resolve details that the governing requirements already settle. Cite the source, verify the effects, and apply the normal review and verification steps.
+Use the maintainer's chosen review format and complete the project's required review steps. For a required independent review, follow the [independent review procedure](delivery.md#required-independent-review). Identify the behavior awaiting review in the [governing sources](#find-governing-sources) and [check acceptance coverage](records.md#check-acceptance-coverage). Resolve details that the governing requirements already settle. Cite the source, verify the effects, and apply the normal review and verification steps.
 
 Ask the maintainer to decide open choices affecting scope, policy, ownership, security, data effects, compatibility, cost, complexity, or acceptance. Include your recommendation and its consequences. Resolve material findings and bring the governing documents up to date at the project's authorized checkpoints before requesting approval.
 
@@ -26,7 +26,7 @@ Apply [implementation readiness](#check-implementation-readiness) before startin
 
 ## Check implementation readiness
 
-Before implementation or dispatching a writing agent, identify the governing work record. For a standalone bug or security fix, use the report or finding as the work record and confirm the expected behavior. Apply the project's review process to the actual change. Verify the required [current-scope approvals](#check-existing-approval), satisfied prerequisites, a feasible implementation and verification approach, and authorization for the proposed action.
+Before making or assigning implementation changes, identify the governing work record. For a standalone bug or security fix, use the report or finding as the work record and confirm the expected behavior. Apply the project's review process to the actual change. Verify the required [current-scope approvals](#check-existing-approval), satisfied prerequisites, a feasible implementation and verification approach, and authorization for the proposed action.
 
 When the project allows provisional work, require explicit authorization for a bounded scope. Record the permitted changes, any environment and data limits, the planned checks, and where to pause for another review or authorization. Keep formal approval pending and reconcile the provisional result with the reviewed scope before presenting it for acceptance. For example, if a maintainer authorizes testing an isolated fix against disposable data and it turns out to require a migration, pause before expanding the work. Reassess its review requirements and check readiness for the expanded scope before proceeding.
 

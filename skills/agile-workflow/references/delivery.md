@@ -2,7 +2,29 @@
 
 ## Start or resume a Story or Task
 
-Resolve the [current work record](records.md), inspect the current worktree or change set, then confirm [readiness](approvals.md). Select the next incomplete Task with satisfied dependencies. Update its current state when authorized and follow the project's implementation and verification roles. When resuming, reconcile scope, design, code, and applicable verification evidence before making changes. At handoff, record the branch and worktree when applicable, changed files, blockers, and next action in the project's handoff channel.
+The invoking agent coordinates delivery. Resolve the [current work record](records.md) and inspect the worktree or change set. Select incomplete Tasks with satisfied dependencies and verify the authority and prerequisites for each assignment. Proceed with design or read-only review while implementation approval is pending when the project's rules authorize that work. Check [implementation readiness](approvals.md#check-implementation-readiness) for the current scope before making or assigning implementation changes. Update Task state when authorized.
+
+### Assign work
+
+- Schedule Tasks in dependency order. Run ready design, implementation, or review work in parallel up to the available capacity the work can use. Route required independent reviews through the [project's independent review procedure](#required-independent-review). Give concurrent writers separate worktrees or equivalent isolated checkouts and disjoint write ownership. Sequence overlapping edits and agree on shared contracts before dependent work starts.
+- Give each worker the Task, authorized scope and writes, governing sources, starting revision, branch or worktree, required checks, and completion evidence. Verify each assigned checkout against its starting revision before edits. When the worker cannot load the owning skill, supply its relevant instructions from a trusted revision. Agree on who owns integration and where the worker returns results.
+- Follow the project's implementation procedure within each assignment. Where configured, Independent Implementation sequences test writing, implementation and fixes and returns revision-bound verification. The delivery coordinator owns workstream readiness, dependencies, and state.
+
+### Resume and integrate
+
+- At handoff, record the branch and worktree when applicable, starting and resulting revisions or digests, changed files, checks and results, blockers, and next action. Read back the actual change set and check that it fits the assignment and the reported evidence refers to it.
+- When resuming, reconcile the work record, scope, design, actual checkout and applicable checks. Preserve uncommitted work. If the starting state changed, determine which assumptions and checks still apply before reassigning or integrating.
+- Integrate in dependency order under the project's rules. Reconcile shared contracts, rerun checks affected by the combined changes, and obtain required integration reviews on the resulting candidate. Apply the [independent review receipt rule](#required-independent-review) when the project requires independent review. Follow the [approval rules](approvals.md) for implementation authorization, acceptance, and publication.
+
+### Required independent review
+
+Use the project's configured independent review procedure to select and qualify the runner. Close the review prerequisite only after verifying a passing receipt from that runner that meets the procedure and identifies the exact candidate. Keep the prerequisite pending if a qualifying runner or receipt is unavailable.
+
+## Administrative work
+
+Assign the `administrative-agent` bounded work such as collecting status, updating an authorized tracker record, or checking links and handoff evidence. Specify the affected records, the evidence to use, and any permitted writes.
+
+As the administrative agent, prefer deterministic tools for mechanical actions. For a status or approval update, use the recorded decision and its exact scope. Refer consequential engineering or approval decisions to the authorized owner and ambiguous records to the coordinator. Return the records inspected, changes made, evidence and unresolved discrepancies so the coordinator can verify the result.
 
 ## Resolve a Story or Epic
 
@@ -12,7 +34,7 @@ Update parent status using actual delivery evidence. Complete an Epic when every
 
 ## Deliver a standalone fix
 
-Use the bug report or security finding and check [implementation readiness](approvals.md#check-implementation-readiness) when starting or resuming work. Recheck readiness if the proposed fix widens in scope or impact.
+Use the bug report or security finding and check [implementation readiness](approvals.md#check-implementation-readiness) before starting, resuming, or assigning implementation. Recheck readiness if the proposed fix widens in scope or impact.
 
 Verify the reported regression, the expected result, and affected legitimate behavior. At handoff, link the report or finding and record the tested revision, relevant checks and results, and any evidence gaps. Follow the project's rules for updating the work record and reporting evidence.
 
