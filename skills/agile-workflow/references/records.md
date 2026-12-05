@@ -27,7 +27,7 @@ Search the project's bug tracker for an existing report. For an authorized new r
 
 When creating an Epic or Story, use the template the user specifies for this request. Otherwise follow the template named in the project's agent or contribution guidance. Choose separately for each record type. If neither specifies a template for that type, use the bundled [Epic template](../assets/templates/epic.md) or [Story template](../assets/templates/story.md).
 
-Read the selected template before drafting. Fill its required sections, preserve the project's field names and approval format, and replace placeholders. In an issue tracker, map the template to the tracker's fields. Continue using the existing record format when updating a record unless the user requests a format change.
+Read the selected template before drafting. Fill its required sections and replace placeholders. Use the project's field names and approval format for new and existing records. For example, a project that uses a prose approval log keeps that log in place of the bundled template's approval field, even if it has no named Story template. In an issue tracker, map the template to the tracker's fields. Keep an existing record's format unless the user requests a change.
 
 ## Define the outcome
 

@@ -16,11 +16,15 @@ Ask the maintainer to decide open choices affecting scope, policy, ownership, se
 
 Before relying on approval or changing a governing requirement or design, compare the current work item and its supporting sources with the scope the approver actually reviewed. If the reviewed scope cannot be established, review that scope again before relying on approval.
 
-When a substantive change affects reviewed behavior or acceptance, trace the consumers of each changed rule. Apply the project's invalidation procedure to affected approvals as soon as the scope changes. If the project has no invalidation procedure, mark each affected approval pending until that scope is explicitly approved again. Preserve approval and authorization for independently unchanged scope. Use the project's rules for editorial changes and unrelated additions. For a read-only check, report affected scope and the required approval updates.
+When a substantive change affects reviewed behavior or acceptance, trace the consumers of each changed rule. Apply the project's invalidation procedure to affected approvals as soon as the scope changes. If the project has no invalidation procedure, [mark each affected approval pending](#record-approval) until that scope is explicitly approved again. Preserve approval and authorization for independently unchanged scope. Use the project's rules for editorial changes and unrelated additions. For a read-only check, report affected scope and the required approval updates.
 
 ## Record approval
 
-After the required review and closeout, record approval only when the designated approver explicitly approves the current scope. Use the project's designated record, approval fields, and evidence rules. If the project has no record format, use the work item's review section to record the decision and identify the scope reviewed. Keep the decision pending while required review or approval is outstanding.
+Keep approval pending until the required review and closeout are complete and the designated approver explicitly approves the current scope. Use the project's designated record, approval fields and evidence rules. Preserve [existing Story and tracker formats](records.md#select-a-template).
+
+The [bundled Markdown Story template](../assets/templates/story.md) records approval of the current scope and design in the `review_status` YAML frontmatter field. A new Story starts at `pending`. Set it to `approved` on explicit approval. Return it to `pending` when a [substantive change invalidates the reviewed scope](#check-existing-approval).
+
+When the project leaves the evidence format open, cite or summarize the approver’s decision and identify the scope or revision reviewed. Use the work item's review section or tracker discussion. In the bundled template, put this evidence under **Review and delivery**, alongside the separate entries for implementation authorization and delivery acceptance.
 
 Apply [implementation readiness](#check-implementation-readiness) before starting implementation or dispatching someone to write it.
 

@@ -1,3 +1,7 @@
+---
+review_status: pending
+---
+
 # [Story ID] [Outcome title]
 
 Parent Epic: [Epic ID and link]
@@ -31,6 +35,6 @@ Parent Epic: [Epic ID and link]
 
 ## Review and delivery
 
-- Design review: [Current status and evidence]
+- Scope review evidence: [Cite or summarize the approval decision and identify the scope or revision reviewed.]
 - Implementation authorization: [Current status and evidence]
 - Delivery acceptance: [Current status and evidence]
