@@ -2,7 +2,25 @@
 
 ## Start or resume a Story or Task
 
-Resolve the [current work record](records.md), inspect the current worktree or change set, then confirm [readiness](approvals.md). Select the next incomplete Task with satisfied dependencies. Update its current state when authorized and follow the project's implementation and verification roles. When resuming, reconcile scope, design, code, and applicable verification evidence before making changes. At handoff, record the branch and worktree when applicable, changed files, blockers, and next action in the project's handoff channel.
+The invoking agent coordinates delivery. Resolve the [current work record](records.md), inspect the worktree or change set, and confirm [readiness](approvals.md#check-implementation-readiness) before assigning work. Select incomplete Tasks with satisfied dependencies and update their state when authorized.
+
+### Assign work
+
+- Schedule Tasks in dependency order. Run ready design, implementation, or review work in parallel up to the available capacity the work can use. Give concurrent writers separate worktrees or equivalent isolated checkouts and disjoint write ownership. Sequence overlapping edits and agree on shared contracts before dependent work starts.
+- Give each worker the Task, authorized scope and writes, governing sources, starting revision, branch or worktree, required checks, and completion evidence. Verify each assigned checkout against its starting revision before edits. When the worker cannot load the owning skill, supply its relevant instructions from a trusted revision. Agree on who owns integration and where the worker returns results.
+- Follow the project's implementation procedure within each assignment. Where configured, Independent Implementation sequences test writing, implementation and fixes and returns revision-bound verification. The delivery coordinator owns workstream readiness, dependencies, and state.
+
+### Resume and integrate
+
+- At handoff, record the branch and worktree when applicable, starting and resulting revisions or digests, changed files, checks and results, blockers, and next action. Read back the actual change set and check that it fits the assignment and the reported evidence refers to it.
+- When resuming, reconcile the work record, scope, design, actual checkout and applicable checks. Preserve uncommitted work. If the starting state changed, determine which assumptions and checks still apply before reassigning or integrating.
+- Integrate in dependency order under the project's rules. Reconcile shared contracts, rerun checks affected by the combined changes, and obtain any required integration review on the resulting candidate. A passing review satisfies its review prerequisite. Follow the [approval rules](approvals.md) for implementation authorization, acceptance, and publication.
+
+## Administrative work
+
+Assign the `administrative-agent` bounded work such as collecting status, updating an authorized tracker record, or checking links and handoff evidence. Specify the affected records, the evidence to use, and any permitted writes.
+
+As the administrative agent, prefer deterministic tools for mechanical actions. For a status or approval update, use the recorded decision and its exact scope. Refer consequential engineering or approval decisions to the authorized owner and ambiguous records to the coordinator. Return the records inspected, changes made, evidence and unresolved discrepancies so the coordinator can verify the result.
 
 ## Resolve a Story or Epic
 
