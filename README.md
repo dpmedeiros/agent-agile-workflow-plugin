@@ -46,7 +46,7 @@ For coordination in the main session, GPT-6.2 Sol at `xhigh` or Claude Opus 5.5 
 
 Point the agent to the authoritative work records and approval rules in the project's agent guidance. For example, specify where to find the issue tracker and templates, who can approve implementation, and how to update release status.
 
-For work stored in the repository without an established layout, use the [default Markdown locations](skills/agile-workflow/references/records.md#default-markdown-locations).
+Browse Markdown Stories under `docs/stories/<state>/` when using the default layout. Agile Workflow moves the entire Story directory when it records a state change. To use your own state folders, document their names and when to move a Story in your project's agent guidance. [Default Markdown locations](skills/agile-workflow/references/records.md#default-markdown-locations) · [Story folders by state](skills/agile-workflow/references/records.md#story-folders-by-state)
 
 Use the bundled [Epic template](skills/agile-workflow/assets/templates/epic.md) or [Story template](skills/agile-workflow/assets/templates/story.md) when your project has no format for that record. To use your own template, give the agent its path in the request or record the path in your project's agent or contribution guide. For example, write “For Agile Workflow, use `docs/templates/epic.md` for Epics and `docs/templates/story.md` for Stories.” You can override either template independently.
 

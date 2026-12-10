@@ -2,7 +2,7 @@
 
 ## Start or resume a Story or Task
 
-The invoking agent coordinates delivery. Resolve the [current work record](records.md) and inspect the worktree or change set. Select incomplete Tasks with satisfied dependencies and verify the authority and prerequisites for each assignment. Proceed with design or read-only review while implementation approval is pending when the project's rules authorize that work. Check [implementation readiness](approvals.md#check-implementation-readiness) for the current scope before making or assigning implementation changes. Update Task state when authorized.
+The invoking agent coordinates delivery. Resolve the [current work record](records.md) and inspect the worktree or change set. Select incomplete Tasks with satisfied dependencies and verify the authority and prerequisites for each assignment. Proceed with design or read-only review while implementation approval is pending when the project's rules authorize that work. Check [implementation readiness](approvals.md#check-implementation-readiness) for the current scope before making or assigning implementation changes. Update Task state when authorized. When starting or resuming work changes the Story's state, [record and reconcile the change](records.md#record-and-reconcile-changes).
 
 ### Assign work
 
@@ -24,11 +24,11 @@ Use the project's configured independent review procedure to select and qualify 
 
 Assign the `administrative-agent` bounded work such as collecting status, updating an authorized tracker record, or checking links and handoff evidence. Specify the affected records, the evidence to use, and any permitted writes.
 
-As the administrative agent, prefer deterministic tools for mechanical actions. For a status or approval update, use the recorded decision and its exact scope. Refer consequential engineering or approval decisions to the authorized owner and ambiguous records to the coordinator. Return the records inspected, changes made, evidence and unresolved discrepancies so the coordinator can verify the result.
+As the administrative agent, prefer deterministic tools for mechanical actions. For a status or approval update, use the recorded decision and its exact scope. When that update changes a Story's state, [reconcile its folder and references](records.md#record-and-reconcile-changes) within the assignment's permitted writes. Refer consequential engineering or approval decisions to the authorized owner and ambiguous records to the coordinator. Return the records inspected, changes made, evidence and unresolved discrepancies so the coordinator can verify the result.
 
 ## Resolve a Story or Epic
 
-Mark a Task complete after its outcome and checks pass. Compare delivered behavior with the Story's acceptance criteria, including required failure cases, user guidance, and documentation. Present the evidence, tested revision, and remaining gaps to the maintainer. Mark the Story accepted after the criteria pass and the designated owner accepts delivery.
+Mark a Task complete after its outcome and checks pass. Compare delivered behavior with the Story's acceptance criteria, including required failure cases, user guidance, and documentation. Present the evidence, tested revision, and remaining gaps to the maintainer. Mark the Story accepted after the criteria pass and the designated owner accepts delivery. [Reconcile the Story's folder and references](records.md#record-and-reconcile-changes) when it moves to awaiting acceptance and when it is accepted.
 
 Update parent status using actual delivery evidence. Complete an Epic when every selected required Story is accepted, integration criteria pass, and required blockers are resolved. Record any wider release evidence against its own criteria. Keep deferred extensions visible in their own records and preserve accepted work.
 

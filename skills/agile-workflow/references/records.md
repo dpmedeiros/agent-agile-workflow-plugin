@@ -13,11 +13,33 @@ Use the tracker or location the project designates for each kind of work record.
 | Record | Default location |
 | --- | --- |
 | Epic | `docs/epics/<epic-id>.md` |
-| Story | `docs/stories/<story-id>.md` |
+| Story | `docs/stories/<state>/<story-id>/<story-id>.md` |
 | Feature | A grouping in the parent Epic, when useful |
 | Task | The Tasks section of its owning Story |
 
-Link each Story from its Epic. Keep existing records at their established locations unless the user asks to move them.
+Link each Story from its Epic.
+
+## Story folders by state
+
+Use the project's folder names and transition rules where it groups Markdown Stories by state. Use the default below when starting without an established Story layout or when the project adopts it. If the project uses fixed Story paths or an issue tracker, record the state through that workflow.
+
+Choose the folder using the recorded decisions and evidence for the current scope. An explicit withdrawal or deferral takes precedence over earlier progress. When a Story reopens, place it according to the current work and preserve its earlier acceptance evidence.
+
+| Folder | When to use it |
+| --- | --- |
+| `planning` | The Story is being scoped or reviewed, or has yet to meet the conditions to start. Return it here if approval is invalidated and work must pause for renewed approval. |
+| `backlog` | The scope owner has deferred the Story. |
+| `ready` | The Story is selected for delivery, meets [implementation readiness](approvals.md#check-implementation-readiness), and work is waiting to start. |
+| `in-progress` | Authorized work has started, including bounded provisional work. Record a Task blocker in the Story and keep it here while the work remains active. |
+| `awaiting-acceptance` | The acceptance checks passed and the evidence has been presented to the designated owner. Return to `in-progress` when authorized fixes are underway. |
+| `accepted` | The designated owner accepted delivery against the Story's criteria. |
+| `withdrawn` | The scope owner withdrew the Story and the project retains its record. |
+
+### Move a Story
+
+1. Before editing the Story, find its current record by ID and determine the destination from the authorized state change. If you find duplicate records or an occupied destination, report the paths and resolve the conflict before moving.
+2. Move the entire Story directory, including its review material and supporting files, as part of recording the state change. In a project adopting the default layout, move a legacy standalone Story file into its Story directory on its next state change. Keep the Story ID and recorded evidence. If the Story is already at the correct path, update its record there.
+3. Find references to the old path and update them. Fix links from moved files to targets outside the Story directory and verify they still reach the intended files and anchors. Keep revision-pinned evidence links. Report any references you could not update.
 
 ## Find or record a bug
 
@@ -48,4 +70,6 @@ When a requirements document covers multiple work items or includes deferred sco
 
 ## Record and reconcile changes
 
-Keep proposed membership provisional until the scope owner selects it. For an authorized change, update the owning record, parent membership, dependencies, and required indexes. Synchronize configured board summaries and run any project inventory check. Preserve requirements identifiers and completed work evidence across moves. Check [readiness](approvals.md) before treating selected work as implementation-ready.
+Keep proposed membership provisional until the scope owner selects it. For an authorized change that creates a Story or changes its state, use the [Story folder rules](#story-folders-by-state) to check the destination before writing. Update the owning record, preserving requirements identifiers and completed work evidence.
+
+Reconcile the parent Epic, dependencies, indexes, and configured board summaries. Run any project inventory check. When a Story moves, verify its references point to the new path and run any project link check. Check [readiness](approvals.md#check-implementation-readiness) before treating selected work as implementation-ready.
