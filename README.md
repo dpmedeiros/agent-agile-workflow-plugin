@@ -4,31 +4,22 @@ Agile Workflow helps coding agents turn an outcome into reviewable work, check w
 
 ## Install
 
-Clone the repository once, then use the commands for your agent.
-
-```sh
-git clone https://github.com/dpmedeiros/agent-agile-workflow-plugin.git
-cd agent-agile-workflow-plugin
-```
+Install Agile Workflow from the shared marketplace. If you installed it from this repository's old marketplace, remove that copy before installing from the shared catalog. [Agent Plugin Marketplace](https://github.com/dpmedeiros/agent-plugin-marketplace)
 
 ### Codex
 
-From the plugin checkout, register the marketplace and install the plugin.
-
 ```sh
-codex plugin marketplace add "$PWD"
-codex plugin add agile-workflow@agile-workflow
+codex plugin marketplace add dpmedeiros/agent-plugin-marketplace --ref main
+codex plugin add agile-workflow@agent-plugin-marketplace
 ```
 
 Start a new Codex session in your project. Enter `$` to select **Agile Workflow**, or ask Codex to use the `agile-workflow` skill. The [Codex plugin packaging guide](https://developers.openai.com/plugins/build/plugins) describes local marketplaces.
 
 ### Claude Code
 
-From the plugin checkout, register the marketplace and install the plugin.
-
 ```sh
-claude plugin marketplace add "$PWD"
-claude plugin install agile-workflow@agile-workflow
+claude plugin marketplace add dpmedeiros/agent-plugin-marketplace
+claude plugin install agile-workflow@agent-plugin-marketplace
 ```
 
 Start a new Claude Code session in your project and run `/agile-workflow:agile-workflow` with your request. The [Claude Code marketplace guide](https://code.claude.com/docs/en/plugins/create-marketplace) describes local marketplaces.
