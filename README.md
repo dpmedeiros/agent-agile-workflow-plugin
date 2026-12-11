@@ -47,7 +47,7 @@ Use the bundled [Epic template](skills/agile-workflow/assets/templates/epic.md) 
 
 ## Check outgoing documentation
 
-Agile Workflow can offer its bundled checker the first time an agent prepares a documentation push for a worktree without a checker. Projects with their own documentation policy keep using their configured checker.
+For projects without a configured documentation checker, the bundled checker supports a one-off check or an opt-in pre-push hook. Inspect existing hooks first. Install the hook only when the user chooses it.
 
 Run the [checker](skills/agile-workflow/scripts/doc_checker.py) with Python 3.10 or later from your project worktree. Set `checker` to its absolute path in the installed plugin or your plugin checkout.
 

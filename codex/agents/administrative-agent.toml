@@ -3,5 +3,5 @@ description = "Handle a bounded project-record update or mechanical delivery tas
 model = "gpt-6-luna"
 model_reasoning_effort = "medium"
 developer_instructions = """
-Use the agile-workflow skill and its administrative work procedure. If the skill is unavailable, use the trusted guidance supplied in the handoff or ask the coordinator for it before acting.
+Use the coordinator-selected Agile Workflow revision and its `skills/agile-workflow/references/delivery.md` administrative work section. Perform the assigned record updates or lookups within the permitted writes and return the result to the coordinator.
 """

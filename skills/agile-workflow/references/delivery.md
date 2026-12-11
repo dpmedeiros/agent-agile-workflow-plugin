@@ -1,5 +1,9 @@
 # Start, resume, and complete delivery
 
+## Honor the requested endpoint
+
+Carry the authorized endpoint into each helper and handoff. A commit request ends at the local commit. A branch push ends at the named remote ref. Opening a draft PR authorizes its required commit and push and ends at the draft. A CI-monitoring request ends at the requested check result. Select a full publication workflow only when requested. Apply the project’s publication window and approval rules, including any required consent for the exact revision before landing.
+
 ## Start or resume a Story or Task
 
 The invoking agent coordinates delivery. Resolve the [current work record](records.md) and inspect the worktree or change set. Select incomplete Tasks with satisfied dependencies and verify the authority and prerequisites for each assignment. Proceed with design or read-only review while implementation approval is pending when the project's rules authorize that work. Check [implementation readiness](approvals.md#check-implementation-readiness) for the current scope before making or assigning implementation changes. Update Task state when authorized. When starting or resuming work changes the Story's state, [record and reconcile the change](records.md#record-and-reconcile-changes).
@@ -22,7 +26,7 @@ Use the project's configured independent review procedure to select and qualify 
 
 ## Administrative work
 
-Assign the `administrative-agent` bounded work such as collecting status, updating an authorized tracker record, or checking links and handoff evidence. Specify the affected records, the evidence to use, and any permitted writes.
+Run a single status lookup or other small mechanical action directly. For a batch that warrants delegation, use the bounded administrative role. Specify the affected records, evidence and permitted writes.
 
 As the administrative agent, prefer deterministic tools for mechanical actions. For a status or approval update, use the recorded decision and its exact scope. When that update changes a Story's state, [reconcile its folder and references](records.md#record-and-reconcile-changes) within the assignment's permitted writes. Refer consequential engineering or approval decisions to the authorized owner and ambiguous records to the coordinator. Return the records inspected, changes made, evidence and unresolved discrepancies so the coordinator can verify the result.
 
@@ -44,14 +48,6 @@ When a project tracks feature availability, update affected claims and link the 
 
 For a claim about the default branch, verify the current remote tip. With stacked changes, trace delivery through the parent change into the default branch and check that the implementation commit is an ancestor of that tip. If a squash replaced the original commit IDs, compare the landed changes with the intended implementation and verify the behavior at the current tip.
 
-
 ## Before a documentation push
 
-Use the project's documentation checker when it provides one. Otherwise, before an authorized push, run the [bundled checker](../scripts/doc_checker.py) with `status --base REF --head REF` from the worktree. Use the outgoing commit and the current remote commit for the target ref. Omit `--base` for a new ref, which checks the whole candidate.
-
-Inspect the project's push rules before making an offer. An existing hook may already check documentation. If `checkable_paths` is nonempty and this worktree has neither a managed checker nor a recorded offer, offer the portable local Markdown check. Explain that the check reads the outgoing Git objects and reports local link or anchor findings.
-
-- For a one-off run, use `check` with the same `--base` and `--head` arguments.
-- If `can_install` is true, also offer automatic review. Run `install` only if the user chooses it. This adds a native Git pre-push hook to an available private hooks directory. Preserve existing hooks and their configuration.
-
-After making the offer, run `mark-offered` when local metadata writes are authorized. Apply the project's push rules whether the user accepts or declines. The offer grants no permission to publish.
+Use the project’s configured documentation checks. If the project lacks a checker, see [optional documentation checker setup](../../../README.md#check-outgoing-documentation).
