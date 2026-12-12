@@ -18,4 +18,4 @@ When the learner opts in, honor timing or consent already given in their request
 
 For an existing topic, [compare the learner’s evidence](assessment.md#reassess-after-a-change) before updating their baseline. A refresher just completed may already cover an identified change. Confirm that coverage with the learner. For objectives they want to [practice again](assessment.md#practice-a-mastered-topic-again), prepare the new attempt in the same private record.
 
-[Arrange the agreed follow-up](record.md#arrange-a-follow-up) and give the learner its private resume request, such as `assessment topic:retry safety`.
+[Arrange the agreed follow-up](record.md#arrange-a-follow-up) with the learner's other enrolled work in their [project session](project-session.md#enroll-an-agreed-follow-up). Give them `assessment project` for that session. They can also practice the topic directly with `assessment topic:retry safety`.

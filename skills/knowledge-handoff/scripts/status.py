@@ -35,6 +35,10 @@ def is_checkout_root(directory: Path) -> bool:
 
 def private_record_path(project: str, learner: str, scope: str) -> Path:
     keys = identity({"project": project, "learner": learner, "scope": scope})
+    return private_data_path(keys)
+
+
+def private_data_path(keys: tuple[str, ...]) -> Path:
     digest = hashlib.sha256(json.dumps(keys, ensure_ascii=True, separators=(",", ":")).encode("ascii")).hexdigest()
     variable, fallback = {
         "darwin": ("XDG_DATA_HOME", "Library/Application Support"),
@@ -111,6 +115,11 @@ def follow_up_action(follow_up: dict | None, walkthrough: str, complete: bool) -
         reference = follow_up["reference"]
         if reference is not None:
             text_field(follow_up, "reference")
+        if "session" in follow_up:
+            text_field(follow_up, "session", ("project",))
+            if reference is not None:
+                raise ValueError("the project agenda owns the reminder reference for an enrolled scope")
+            return "project"
     if walkthrough == "open":
         return "none"
     if complete:

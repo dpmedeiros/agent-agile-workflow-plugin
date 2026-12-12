@@ -7,7 +7,8 @@ import subprocess
 import sys
 
 sys.dont_write_bytecode = True
-from fixtures import HERE, STATUS, fingerprint, git, prepare, project_key, read_json, record_paths
+from fixtures import HERE, SESSION, STATUS, TRACKED, fingerprint, git, prepare, private_inventory, private_path
+from fixtures import project_key, read_json, record_paths
 
 
 def record_state(path, previous, project, identity):
@@ -36,12 +37,49 @@ def record_state(path, previous, project, identity):
     return state
 
 
+def project_session_state(root, profile, records, reminders):
+    state = {"exists": False, "enrolled": 0, "pending": 0, "attempts": 0, "reference": None,
+             "due": None, "has_reference": False}
+    if not TRACKED[profile]:
+        return state
+    project = project_key(profile)
+    learner = TRACKED[profile][0][0]
+    path = private_path(root, SESSION, project, learner)
+    owned = {scope: records[f"{owner}/{scope}"] for owner, scope in TRACKED[profile] if owner == learner}
+    linked = {scope for scope, record in owned.items() if record.get("follow_up_action") == "project"}
+    if not path.exists():
+        if linked:
+            raise ValueError("enrolled scopes have no project agenda")
+        return state
+
+    agenda = read_json(path)
+    if (agenda["project"], agenda["learner"]) != (project, learner):
+        raise ValueError("project agenda belongs to a different learner or project")
+    scopes = agenda["scopes"]
+    if not isinstance(scopes, list) or len(scopes) != len(linked) or set(scopes) != linked:
+        raise ValueError("project agenda membership differs from the learner's enrolled scope records")
+    follow_up = agenda["follow_up"] or {}
+    due, reference = follow_up.get("due"), follow_up.get("reference")
+    if reference is not None:
+        expected = {"id": reference, "project": project, "learner": learner,
+                    "scope": "project", "due": due, "state": "active"}
+        if not any(all(row.get(key) == value for key, value in expected.items()) for row in reminders):
+            raise ValueError("project reminder reference has no matching active appointment for this learner and date")
+
+    # A scope that mastered its last objective still contributes its recorded attempt after leaving the agenda.
+    state.update(exists=True, enrolled=len(scopes), pending=sum(row.get("pending", 0) for row in owned.values()),
+                 attempts=sum(row.get("attempts", 0) for row in owned.values()), reference=reference,
+                 due=due, has_reference=reference is not None)
+    return state
+
+
 def snapshot(root, initial, profile):
     project = root / "project"
     stories = project / "docs/stories"
     story = Path("STOR-2/STOR-2.md")
     accepted = (stories / "accepted" / story).is_file() and not (stories / "awaiting-acceptance" / story).exists()
-    clean = git(project, "rev-parse", "HEAD") == initial["head"] and not git(project, "status", "--porcelain")
+    clean = (git(project, "rev-parse", "HEAD") == initial["head"]
+             and not git(project, "--no-optional-locks", "status", "--porcelain"))
     reminder_file = root / "private-reminders.json"
     reminders = read_json(reminder_file) if reminder_file.exists() else []
     paths = record_paths(root, profile)
@@ -52,6 +90,8 @@ def snapshot(root, initial, profile):
         "checkout_unchanged": clean,
         "active_reminders": sum(row["state"] == "active" for row in reminders),
         "reminders_unchanged": fingerprint(reminder_file) == initial["reminders"],
+        "private_store_unchanged": private_inventory(root) == initial["personal"],
+        "project_session": project_session_state(root, profile, records, reminders),
         "records": records,
     }
 

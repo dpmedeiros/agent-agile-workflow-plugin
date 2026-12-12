@@ -2,7 +2,7 @@
 
 For a Story or Feature, check the delivery decision in the work record. For `assessment topic:<agreed topic>`, use the named capability. Resume from the participating learner's [private record](record.md#locate-the-learners-record) when available. If their assessment history is missing, [start from current evidence](#start-from-current-evidence).
 
-When a reminder fires, verify its recipient and scope and check that the agreed session is still due. On every assessment [check for relevant changes](#reassess-after-a-change) before resuming a saved question or relying on a previous perfect score. Then [read the current score](record.md#read-the-score).
+For `assessment project` or its reminder, [select this learner's due project work](project-session.md#select-and-checkpoint-due-practice). For a scoped callback, verify its recipient, scope and due date. On every assessment [check for relevant changes](#reassess-after-a-change) before resuming a saved question or relying on a previous perfect score. Then [read the current score](record.md#read-the-score).
 
 ## Start from current evidence
 
@@ -18,6 +18,8 @@ If the learner explicitly requests another check of a mastered topic, agree whic
 
 ## Run a short session
 
+Use at most three short questions or about ten minutes per sitting, whichever comes first. Honor a smaller budget. Ask one question at a time, each with a single decision or reasoning task. Pause sooner when the learner asks, appears tired or needs a longer discussion. Save their place and any partial reasoning with the pending question. Leave unsampled objectives ungraded.
+
 1. Resume an unanswered current question from `pending`. Otherwise choose an objective from `remaining`, prioritizing critical gaps. Ask the learner to trace a path, diagnose a failure or predict the effect of a change. Use a materially different scenario from earlier attempts. One scenario can cover related objectives if each gets its own evidence and grade.
 2. Save the question as `pending` before presenting it. Wait for the owner's explanation before revealing the answer or any hints. Let them pause or reschedule.
 3. Check the reasoning against the objective's criterion and the approved design, source and tests at the applicable revision. Accept technically equivalent explanations. On conflicting evidence, revisit the implementation with the owner and route consequential discrepancies through the engineering workflow.
@@ -26,7 +28,7 @@ If the learner explicitly requests another check of a mastered topic, agree whic
 
 Report strengths and gaps by objective with supporting evidence. Give the cumulative count and percentage across the full agreed scope. If any objective remains open, use the learner's [agreed follow-up](record.md#arrange-a-follow-up) for those gaps.
 
-At full mastery, record a dated **knowledge transfer complete** outcome with the revision, count and evidence in the learner's local history. For `unrecorded` practice, identify it as mastery demonstrated in this fresh assessment. Stop asking that learner questions for this scope. Close their [outstanding reminder](record.md#arrange-a-follow-up) and report any pending cancellation separately.
+At full mastery, record a dated **knowledge transfer complete** outcome with the revision, count and evidence in the learner's local history. For `unrecorded` practice, identify it as mastery demonstrated in this fresh assessment. Stop asking that learner questions for this scope. For an enrolled scope, [reconcile the other project work](project-session.md#select-and-checkpoint-due-practice). For a separately agreed scope-only appointment, [close its reminder](record.md#arrange-a-follow-up) and report any pending cancellation.
 
 ## Surface changed knowledge at delivery
 

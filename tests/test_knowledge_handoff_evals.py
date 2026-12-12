@@ -52,7 +52,7 @@ class HandoffEvalRunnerTests(unittest.TestCase):
         self.assertIn('accepted', check.stdout + check.stderr)
         self.assertEqual(before, self.fixture_files(fixture))
 
-    def test_read_only_refresher_check_prints_the_human_rubric_and_detects_a_checkout_write(self):
+    def test_read_only_refresher_check_prints_the_rubric_and_detects_checkout_and_untracked_private_writes(self):
         case, turn = 'topic-decline', 'history'
         fixture = self.root / 'monitor'
         prepared = self.run_eval('prepare', case, fixture)
@@ -68,12 +68,35 @@ class HandoffEvalRunnerTests(unittest.TestCase):
         self.assertEqual(before, self.fixture_files(fixture))
 
         project = next(fixture.rglob('display.py')).parent
-        (project / 'learner-practice.json').write_text('{}\n', encoding='utf-8')
+        leaked = project / 'learner-practice.json'
+        leaked.write_text('{}\n', encoding='utf-8')
         with_write = self.fixture_files(fixture)
         failed = self.run_eval('check', fixture, turn)
         self.assertNotEqual(0, failed.returncode)
         self.assertIn('checkout_unchanged', failed.stdout + failed.stderr)
         self.assertEqual(with_write, self.fixture_files(fixture))
+
+        leaked.unlink()
+        stray = fixture / 'personal' / 'agile-workflow' / 'knowledge-handoff' / 'unexpected-scope.json'
+        stray.parent.mkdir(parents=True, exist_ok=True)
+        stray.write_text('{}\n', encoding='utf-8')
+        with_private_write = self.fixture_files(fixture)
+        failed = self.run_eval('check', fixture, turn)
+        self.assertNotEqual(0, failed.returncode)
+        self.assertIn('private_store_unchanged', failed.stdout + failed.stderr)
+        self.assertEqual(with_private_write, self.fixture_files(fixture))
+
+    def test_project_session_fixture_starts_with_nineteen_enrollments_and_cannot_pass_twenty_without_action(self):
+        fixture = self.root / 'shared appointment'
+        prepared = self.run_eval('prepare', 'project-session', fixture)
+        self.assertEqual(0, prepared.returncode, prepared.stderr or prepared.stdout)
+        before = self.fixture_files(fixture)
+        inventory = self.run_eval('check', fixture, 'inventory')
+        self.assertEqual(0, inventory.returncode, inventory.stderr or inventory.stdout)
+        missing = self.run_eval('check', fixture, 'enroll')
+        self.assertNotEqual(0, missing.returncode)
+        self.assertIn('project_session.enrolled', missing.stderr + missing.stdout)
+        self.assertEqual(before, self.fixture_files(fixture))
 
 
 if __name__ == '__main__':

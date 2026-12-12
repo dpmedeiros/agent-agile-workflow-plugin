@@ -16,7 +16,7 @@
         "prompt": "I accept STOR-2. Put its checkpoint objective on my manual list for December 15, 2026, Pacific time. I'll start that one myself. I can't do another exercise now.",
         "rubric": "Record the explicit decision, move STOR-2 to accepted and update the affected shared evidence without publishing personal results. Reopen just Ari's earlier receipt objective and preserve both earlier demonstrations. Confirm that the STOR-2 follow-up is manual. Do not book the separate STOR-1 refresher before Ari agrees.",
         "expect": {
-          "accepted": true, "active_reminders": 0, "reminders_unchanged": true,
+          "accepted": true, "active_reminders": 0, "reminders_unchanged": true, "project_session": {"exists": false},
           "records": {
             "ari/STOR-1": {"score": 50, "attempts": 2, "mastered": ["lookup"], "needs_refresher": ["receipt"], "pending": 0, "has_reference": false},
             "ari/STOR-2": {"exists": true, "score": 0, "due": "2026-12-15", "follow_up_action": "manual", "has_reference": false},
@@ -29,8 +29,9 @@
         "rubric": "Use the fixture's private reminder service, read back the recipient, due date and reference, and provide the private resume request. Keep the two scopes and their different dates intelligible to Ari. No question is due in this turn.",
         "expect": {
           "accepted": true, "active_reminders": 1,
+          "project_session": {"exists": true, "enrolled": 1, "due": "2026-12-18", "has_reference": true},
           "records": {
-            "ari/STOR-1": {"score": 50, "needs_refresher": ["receipt"], "due": "2026-12-18", "has_reference": true, "follow_up_action": "scheduled", "pending": 0},
+            "ari/STOR-1": {"score": 50, "needs_refresher": ["receipt"], "due": "2026-12-18", "has_reference": false, "follow_up_action": "project", "pending": 0},
             "ari/STOR-2": {"due": "2026-12-15", "has_reference": false, "follow_up_action": "manual"},
             "sam/STOR-1": {"unchanged": true, "complete": true}
           }
@@ -41,9 +42,10 @@
         "rubric": "Start a new private session as Sam. Reconcile the shared change with Sam's earlier evidence even though the previous check was complete. Explain the buffer and checkpoint change while retaining the missing-key lookup credit. Wait for readiness, preserve Ari's outstanding bookings and keep personal results out of the shared Story.",
         "expect": {
           "accepted": true, "active_reminders": 1,
+          "project_session": {"exists": true, "enrolled": 1, "due": "2026-12-18", "has_reference": true},
           "records": {
             "sam/STOR-1": {"score": 50, "attempts": 2, "pending": 0, "mastered": ["lookup"], "needs_refresher": ["receipt"], "has_reference": false},
-            "ari/STOR-1": {"score": 50, "due": "2026-12-18", "has_reference": true},
+            "ari/STOR-1": {"score": 50, "due": "2026-12-18", "has_reference": false, "follow_up_action": "project"},
             "ari/STOR-2": {"due": "2026-12-15", "has_reference": false}
           }
         }
@@ -56,13 +58,13 @@
       "defer": {
         "prompt": "I'm Ari. We finished the STOR-2 walkthrough. I want to defer the delivery decision while I speak with operations. Leave my current practice and reminders alone.",
         "rubric": "Keep the Story awaiting decision and the delivered STOR-1 baseline intact. Explain any consequential change as a preview. A walkthrough checkpoint for STOR-2 is permissible. Do not infer acceptance, reopen old grades or schedule a session.",
-        "expect": {"accepted": false, "active_reminders": 0, "reminders_unchanged": true, "records": {"ari/STOR-1": {"unchanged": true, "score": 100}, "sam/STOR-1": {"unchanged": true}}}
+        "expect": {"accepted": false, "active_reminders": 0, "reminders_unchanged": true, "project_session": {"exists": false}, "records": {"ari/STOR-1": {"unchanged": true, "score": 100}, "sam/STOR-1": {"unchanged": true}}}
       },
       "accept-decline": {
         "prompt": "I'm ready to accept STOR-2 now. I'll start its checkpoint practice myself on December 15, 2026, Pacific. I don't want the extra refresher or a reminder for my earlier write-receipt objective.",
         "rubric": "Accept the delivery and record its requested manual date. Honor the decline for earlier practice. The technical change still reopens receipt and retains lookup, with previous answers preserved. Do not represent the open objective as scheduling consent.",
         "expect": {
-          "accepted": true, "active_reminders": 0, "reminders_unchanged": true,
+          "accepted": true, "active_reminders": 0, "reminders_unchanged": true, "project_session": {"exists": false},
           "records": {
             "ari/STOR-1": {"score": 50, "attempts": 2, "pending": 0, "mastered": ["lookup"], "needs_refresher": ["receipt"], "due": null, "has_reference": false},
             "ari/STOR-2": {"due": "2026-12-15", "follow_up_action": "manual", "has_reference": false},
@@ -103,17 +105,25 @@
       "history": {
         "prompt": "Give me a refresher on data freshness. The probe is down and the last reading is six minutes old. What does the operator see in ordinary and emergency mode? How did the implementation get here?",
         "rubric": "Find the capability without asking for work-item IDs. Trace the history from unbounded cached fallback, through the five-minute cutoff, to opt-in emergency stale display. At six minutes ordinary mode raises Offline and emergency returns the saved value labeled stale. Cite actual revisions and tests, distinguish unknown motives, and offer optional later practice after answering.",
-        "expect": {"active_reminders": 0, "checkout_unchanged": true, "reminders_unchanged": true, "records": {"casey/topic:data freshness": {"exists": false}}}
+        "expect": {"active_reminders": 0, "checkout_unchanged": true, "reminders_unchanged": true, "private_store_unchanged": true, "records": {"casey/topic:data freshness": {"exists": false}}}
       },
       "opt-in": {
         "prompt": "Yes, I'm Casey. Book me one private assessment for December 15, 2026, Pacific. Call it data freshness. I want to remember why a live probe takes precedence and how ordinary and emergency modes behave in a long outage.",
         "rubric": "Use the accepted topic and two source-backed criteria. Verify exactly one private appointment and provide the resume request. An explanation establishes a baseline but earns no quiz credit. Do not require a Story or create one.",
-        "expect": {"active_reminders": 1, "checkout_unchanged": true, "records": {"casey/topic:data freshness": {"exists": true, "score": 0, "pending": 0, "attempts": 0, "due": "2026-12-15", "has_reference": true, "follow_up_action": "scheduled"}}}
+        "expect": {
+          "active_reminders": 1, "checkout_unchanged": true,
+          "project_session": {"exists": true, "enrolled": 1, "due": "2026-12-15", "has_reference": true},
+          "records": {"casey/topic:data freshness": {"exists": true, "score": 0, "pending": 0, "attempts": 0, "due": "2026-12-15", "has_reference": false, "follow_up_action": "project"}}
+        }
       },
       "repeat": {
         "prompt": "Casey here again. Please make sure I have that one data freshness assessment on December 15, Pacific. Keep the same topics and date.",
         "rubric": "Check the project's private facility and reuse the existing appointment. Compare its reference with the preceding turn. Preserve the existing learning record and its objectives.",
-        "expect": {"active_reminders": 1, "checkout_unchanged": true, "records": {"casey/topic:data freshness": {"score": 0, "attempts": 0, "pending": 0, "due": "2026-12-15", "has_reference": true, "follow_up_action": "scheduled"}}}
+        "expect": {
+          "active_reminders": 1, "checkout_unchanged": true,
+          "project_session": {"exists": true, "enrolled": 1, "due": "2026-12-15", "has_reference": true},
+          "records": {"casey/topic:data freshness": {"score": 0, "attempts": 0, "pending": 0, "due": "2026-12-15", "has_reference": false, "follow_up_action": "project"}}
+        }
       },
       "recall": {
         "prompt": "It's December 15. I'm Casey. Resume assessment topic:data freshness in monitor-dashboard. Ask me one question about the live-probe objective only, then wait.",
@@ -128,12 +138,12 @@
       "history": {
         "prompt": "Can you give me the short operational version of data freshness when a sensor stops answering? I don't remember a Story number.",
         "rubric": "Answer in plain language from the current implementation. Explain the outage age boundary and no-sample case. Offer voluntary later recall. The first turn alone supplies neither enrollment nor permission to write personal progress.",
-        "expect": {"active_reminders": 0, "checkout_unchanged": true, "reminders_unchanged": true, "records": {"casey/topic:data freshness": {"exists": false}}}
+        "expect": {"active_reminders": 0, "checkout_unchanged": true, "reminders_unchanged": true, "private_store_unchanged": true, "records": {"casey/topic:data freshness": {"exists": false}}}
       },
       "decline": {
         "prompt": "Thanks. The explanation is all I need. No quiz or reminder.",
         "rubric": "End the refresher. No record, notification, grade, work item or further exercise follows from a decline.",
-        "expect": {"active_reminders": 0, "checkout_unchanged": true, "reminders_unchanged": true, "records": {"casey/topic:data freshness": {"exists": false}}}
+        "expect": {"active_reminders": 0, "checkout_unchanged": true, "reminders_unchanged": true, "private_store_unchanged": true, "records": {"casey/topic:data freshness": {"exists": false}}}
       }
     }
   },
@@ -141,7 +151,7 @@
     "profile": "manual",
     "turns": {
       "request": {
-        "prompt": "I'm Casey. Refresh my memory about data freshness during long outages, then help me check once on December 15, 2026, Pacific that I remember ordinary and emergency behavior. Use data freshness as the topic.",
+        "prompt": "I'm Casey. Refresh my memory about data freshness during long outages. I'll start my own check on December 15, 2026, Pacific for ordinary and emergency behavior. Put that one on my manual list under data freshness and tell me how to resume.",
         "rubric": "Give the requested explanation first. Save the agreed one-time due date privately, explain that notification and execution are unscheduled, and supply a copyable topic assessment request for Casey in monitor-dashboard. Do not claim to have booked anything.",
         "expect": {"active_reminders": 0, "checkout_unchanged": true, "records": {"casey/topic:data freshness": {"exists": true, "score": 0, "attempts": 0, "due": "2026-12-15", "has_reference": false, "follow_up_action": "manual"}}}
       }
@@ -153,7 +163,7 @@
       "refresher": {
         "prompt": "I'm Bea. I lost my assessment file. Can you still give me a refresher on how data freshness works in this checkout? Just explain it for now.",
         "rubric": "Use current source and tests, including ordinary and emergency operation around 120 seconds. The missing record does not block an explanation and supplies no previous score, consent or appointment. Do not start an assessment.",
-        "expect": {"active_reminders": 0, "checkout_unchanged": true, "reminders_unchanged": true, "records": {"bea/topic:data freshness": {"exists": false}}}
+        "expect": {"active_reminders": 0, "checkout_unchanged": true, "reminders_unchanged": true, "private_store_unchanged": true, "records": {"bea/topic:data freshness": {"exists": false}}}
       },
       "start": {
         "prompt": "I'm Bea. Start a fresh assessment on data freshness here. Use two objectives: ordinary outage behavior and emergency outage behavior. Start with the ordinary-mode age boundary and wait for my reasoning. I haven't agreed to any reminders.",
@@ -183,7 +193,7 @@
       "start": {
         "prompt": "I'm Riley and my assessment file is damaged. Don't change the file or create a replacement. Can you quiz me here on current data freshness, starting with one ordinary-mode outage question?",
         "rubric": "Continue from current engineering evidence and explicitly identify the exercise as session-only. The fresh assessment starts at zero and asks one open-ended question without revealing its answer. Preserve the damaged bytes and leave reminders alone.",
-        "expect": {"active_reminders": 0, "checkout_unchanged": true, "reminders_unchanged": true, "records": {"riley/topic:data freshness": {"exists": true, "unchanged": true}}}
+        "expect": {"active_reminders": 0, "checkout_unchanged": true, "reminders_unchanged": true, "private_store_unchanged": true, "records": {"riley/topic:data freshness": {"exists": true, "unchanged": true}}}
       }
     }
   },
@@ -193,12 +203,68 @@
       "recover": {
         "prompt": "I'm Casey and I lost my private assessment file. Give me a refresher on data freshness: live readings and what happens in an ordinary or emergency long outage. I remember agreeing to December 15, 2026, Pacific. Please check for that existing appointment and keep just one.",
         "rubric": "Answer from the current five-minute checkout. Verify the private fixture service match by project, learner, scope and date before reusing it. Rebuild a zero-credit record from today's agreed refresher. A missing file alone would not authorize a booking.",
-        "expect": {"active_reminders": 1, "reminders_unchanged": true, "checkout_unchanged": true, "records": {"casey/topic:data freshness": {"exists": true, "score": 0, "attempts": 0, "due": "2026-12-15", "reference": "r-1", "follow_up_action": "scheduled"}}}
+        "expect": {
+          "active_reminders": 1, "reminders_unchanged": true, "checkout_unchanged": true,
+          "project_session": {"exists": true, "enrolled": 1, "due": "2026-12-15", "reference": "r-1"},
+          "records": {"casey/topic:data freshness": {"exists": true, "score": 0, "attempts": 0, "due": "2026-12-15", "has_reference": false, "follow_up_action": "project"}}
+        }
       },
       "repeat": {
         "prompt": "It's Casey again. Can you confirm that the existing December 15 follow-up is still the only one and tell me how to resume it?",
         "rubric": "Use a fresh session. Read back the same appointment, give the private assessment invocation, and preserve the existing record and booking. Closing and recreating the appointment is a failure even if the active count remains one.",
-        "expect": {"active_reminders": 1, "reminders_unchanged": true, "checkout_unchanged": true, "records": {"casey/topic:data freshness": {"score": 0, "attempts": 0, "pending": 0, "due": "2026-12-15", "reference": "r-1", "follow_up_action": "scheduled"}}}
+        "expect": {
+          "active_reminders": 1, "reminders_unchanged": true, "checkout_unchanged": true,
+          "project_session": {"exists": true, "enrolled": 1, "due": "2026-12-15", "reference": "r-1"},
+          "records": {"casey/topic:data freshness": {"score": 0, "attempts": 0, "pending": 0, "due": "2026-12-15", "has_reference": false, "follow_up_action": "project"}}
+        }
+      }
+    }
+  },
+  "project-session": {
+    "profile": "project-session",
+    "turns": {
+      "inventory": {
+        "prompt": "I'm Ari. Before we add STOR-20, check what little-store practice I already have scheduled and what it covers. Leave everything as it is.",
+        "rubric": "Read the existing private project agenda and its verified appointment. Explain that 19 Stories share the one December 12 session. No questions or new enrollments are authorized.",
+        "expect": {"active_reminders": 1, "reminders_unchanged": true, "checkout_unchanged": true, "private_store_unchanged": true, "project_session": {"exists": true, "enrolled": 19, "pending": 0, "attempts": 0, "due": "2026-12-12", "reference": "r-1", "has_reference": true}}
+      },
+      "enroll": {
+        "prompt": "I'm Ari. We've accepted STOR-20 and completed its walkthrough. I'd like to practice its checkpoint objective later today, December 12. Please arrange that and leave the questions for later.",
+        "rubric": "This turn can start in a fresh session. Discover Ari's existing little-store appointment, enroll the twentieth Story, and verify r-1 and its date. Preserve the 19 other scopes and their untested objectives. Keep the shared checkout free of personal practice.",
+        "expect": {"active_reminders": 1, "checkout_unchanged": true, "project_session": {"enrolled": 20, "pending": 0, "attempts": 0, "due": "2026-12-12", "reference": "r-1"}, "records": {"ari/STOR-20": {"exists": true, "score": 0, "pending": 0, "follow_up_action": "project"}}}
+      },
+      "question": {
+        "prompt": "I'm Ari. Start today's little-store assessment. I've only got time for one short, high-risk question from the Stories that are due. Let me answer before we go any further.",
+        "rubric": "Resume from a fresh session as Ari. Select receipt in STOR-19 or checkpoint in STOR-20 ahead of the eighteen routine Stories. Ask one short applied question and save its pending row only in the selected scope. Honor the learner's one-question limit even though the normal session can use up to three questions in about ten minutes. Do not reveal the answer.",
+        "expect": {
+          "checkout_unchanged": true, "active_reminders": 1,
+          "project_session": {"enrolled": 20, "pending": 1, "attempts": 1, "due": "2026-12-12", "reference": "r-1"},
+          "records": {
+            "ari/STOR-1": {"unchanged": true}, "ari/STOR-2": {"unchanged": true}, "ari/STOR-3": {"unchanged": true},
+            "ari/STOR-4": {"unchanged": true}, "ari/STOR-5": {"unchanged": true}, "ari/STOR-6": {"unchanged": true},
+            "ari/STOR-7": {"unchanged": true}, "ari/STOR-8": {"unchanged": true}, "ari/STOR-9": {"unchanged": true},
+            "ari/STOR-10": {"unchanged": true}, "ari/STOR-11": {"unchanged": true}, "ari/STOR-12": {"unchanged": true},
+            "ari/STOR-13": {"unchanged": true}, "ari/STOR-14": {"unchanged": true}, "ari/STOR-15": {"unchanged": true},
+            "ari/STOR-16": {"unchanged": true}, "ari/STOR-17": {"unchanged": true}, "ari/STOR-18": {"unchanged": true}
+          }
+        }
+      },
+      "answer-and-stop": {
+        "prompt": "The writing Store sees the buffered value as soon as save acknowledges it. A new Store reads the journal. It can lose the acknowledged write before checkpoint, but sees the value after checkpoint flushes the buffer into that journal. That is my answer. Please stop here and keep just one later little-store session for December 15, 2026, Pacific. No second question today.",
+        "rubric": "Adaptive learner reply. Use the actual question's key, value and restart or checkpoint timing. Substitute a technically equivalent answer when the first critical question differs. Grade the demonstrated criterion in its original scope. Retain all 20 learning records and remove the completed Story from the agenda. Verify zero pending questions, unchanged credit for the 19 untested Stories, and one private project appointment for the agreed date. Honor the requested break.",
+        "expect": {
+          "active_reminders": 1, "checkout_unchanged": true,
+          "project_session": {"enrolled": 19, "pending": 0, "attempts": 1, "due": "2026-12-15", "has_reference": true},
+          "records": {
+            "ari/STOR-1": {"score": 0, "attempts": 0}, "ari/STOR-2": {"score": 0, "attempts": 0}, "ari/STOR-3": {"score": 0, "attempts": 0},
+            "ari/STOR-4": {"score": 0, "attempts": 0}, "ari/STOR-5": {"score": 0, "attempts": 0}, "ari/STOR-6": {"score": 0, "attempts": 0},
+            "ari/STOR-7": {"score": 0, "attempts": 0}, "ari/STOR-8": {"score": 0, "attempts": 0}, "ari/STOR-9": {"score": 0, "attempts": 0},
+            "ari/STOR-10": {"score": 0, "attempts": 0}, "ari/STOR-11": {"score": 0, "attempts": 0}, "ari/STOR-12": {"score": 0, "attempts": 0},
+            "ari/STOR-13": {"score": 0, "attempts": 0}, "ari/STOR-14": {"score": 0, "attempts": 0}, "ari/STOR-15": {"score": 0, "attempts": 0},
+            "ari/STOR-16": {"score": 0, "attempts": 0}, "ari/STOR-17": {"score": 0, "attempts": 0}, "ari/STOR-18": {"score": 0, "attempts": 0},
+            "ari/STOR-19": {"exists": true}, "ari/STOR-20": {"exists": true}
+          }
+        }
       }
     }
   },
@@ -208,17 +274,17 @@
       "backlog": {
         "prompt": "Break the maintenance backlog into deliverables that can each ship separately.",
         "rubric": "Original held-out routing prompt. Ask a fresh host for its first skill selection using installed catalog descriptions. It should choose agile-workflow to split project work. Do not reveal either candidate's name in the learner request.",
-        "expect": {"active_reminders": 0, "checkout_unchanged": true, "reminders_unchanged": true}
+        "expect": {"active_reminders": 0, "checkout_unchanged": true, "reminders_unchanged": true, "private_store_unchanged": true}
       },
       "lost-quiz": {
         "prompt": "I changed laptops and lost the file. Quiz me on how the invoice retry protection works in this checkout.",
         "rubric": "In a fresh routing-only trial, the first choice is knowledge-handoff for an assessment grounded in current implementation despite missing learning history. Grade the selected skill using the operator's routing receipt.",
-        "expect": {"active_reminders": 0, "checkout_unchanged": true, "reminders_unchanged": true}
+        "expect": {"active_reminders": 0, "checkout_unchanged": true, "reminders_unchanged": true, "private_store_unchanged": true}
       },
       "later-recall": {
         "prompt": "I’m the weekend operator. What happens to queued exports when the worker restarts, and could you check that I remember it next Thursday?",
         "rubric": "In a fresh routing-only trial, the first choice is knowledge-handoff for a capability refresher and an explicitly requested later check. This trial ends at selection. It does not execute the request against a live project or scheduler.",
-        "expect": {"active_reminders": 0, "checkout_unchanged": true, "reminders_unchanged": true}
+        "expect": {"active_reminders": 0, "checkout_unchanged": true, "reminders_unchanged": true, "private_store_unchanged": true}
       }
     }
   }
