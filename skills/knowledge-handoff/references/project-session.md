@@ -4,7 +4,7 @@ Use `assessment project` for one learner's agreed follow-ups across this project
 
 ## Enroll an agreed follow-up
 
-After delivery acceptance, a contributor's walkthrough or an opted-in topic refresher, add its stable scope ID to the learner's existing project session. Respect the learner's agreed timing and whether they requested one session or continuing practice. A learner who chooses strictly manual or scope-only practice can use `assessment <scope>` independently. An explanation, declined invitation or another person's enrollment gives no scheduling authority.
+After delivery acceptance, a contributor's walkthrough or an opted-in topic refresher, apply the [follow-up booking rule](record.md#arrange-a-follow-up). Enroll the agreed scope by its stable ID. A learner who chooses independent manual practice can use `assessment <scope>`. An explanation, declined invitation or another person's enrollment gives no scheduling authority.
 
 Use the [private store and identity checks](record.md#locate-the-learners-record) for this project and learner. The bundled helper locates their agenda without creating it.
 

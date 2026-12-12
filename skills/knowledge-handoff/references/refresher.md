@@ -12,7 +12,7 @@ Use the learner's prior and current evidence to show what their old explanation 
 
 ## Offer a later assessment
 
-Answer the standalone refresher first using read-only engineering evidence. Offer one optional follow-up, for example “Would you like to try a retry scenario in a few days?” If the learner declines or moves on, end the refresher there. A request for the explanation alone needs no learner identity and creates no progress record or reminder.
+Answer the standalone refresher first using read-only engineering evidence. Offer one optional follow-up, for example “Would you like to practice a retry in a project session in a few days?” If the learner declines or moves on, end the refresher there. A request for the explanation alone needs no learner identity and creates no progress record or reminder.
 
 When the learner opts in, honor timing or consent already given in their request. Agree on a short topic name and a few source-backed criteria worth retaining. Locate the learner’s [private record](record.md#locate-the-learners-record) under `topic:<agreed topic>` even when a Story supplied evidence. For a new topic, record the completed refresher as the learning baseline with its date, agreed objectives, source locators and actual evidence revision.
 
