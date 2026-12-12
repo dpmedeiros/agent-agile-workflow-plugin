@@ -4,11 +4,11 @@ Offer the walkthrough to the designated owner when the delivery evidence is read
 
 Start with the user’s goal and one observable outcome. Trace it through the delivered code. For a small UI change, the event handler and a regression test may explain the entire change. For concurrent storage, follow a competing write through the coordination mechanism and its failure path.
 
-Follow the owner's questions. Open a file or test on request. Invite them to challenge an implementation choice or try a different scenario. For the mechanisms that matter to maintenance, cover:
+Follow the owner's questions. Open a file or test on request. Invite them to challenge an implementation choice or try a different scenario. Spend the most time on the mechanisms they will need to maintain.
 
-- The components, algorithms and data structures that carry the request across interfaces or subsystems.
-- The tradeoffs the approved design settled and consequential choices the implementer made. Identify assumptions and their evidence separately.
-- Failure handling, operational diagnosis, limitations and the risks of changing the behavior. Cite the tests supporting each important guarantee and identify behavior that still needs verification.
+- Trace the request across components and subsystem interfaces. Explain the algorithms and data structures it uses.
+- Explain the tradeoffs settled by the approved design and the consequential choices the implementer made. Identify assumptions and the evidence for each.
+- Show how the implementation handles failures and how an operator would diagnose them. Describe its limitations and the risks of changing the behavior. Cite the tests supporting each important guarantee and identify behavior that still needs verification.
 
 Pause between topics. On interruption save the next topic and links to open concerns in the [learner's private record](record.md). Resume from that checkpoint at the verified revision.
 
