@@ -1,0 +1,52 @@
+diff --git a/docs/design.md b/docs/design.md
+index 8dde598..90f1675 100644
+--- a/docs/design.md
++++ b/docs/design.md
+@@ -2,0 +3,3 @@ Approved by Ari on November 12, 2026. A successful save returns after the journa
++
++## STOR-2 write batching
++Approved by Ari on December 12. A save acknowledges an entry in the local buffer. A checkpoint flushes buffered entries to the durable journal. A restart before checkpoint may lose an acknowledged entry. Reads made on the writing Store see its buffered values. Looking up an unknown key still leaves the journal untouched.
+diff --git a/docs/stories/awaiting-acceptance/STOR-2/STOR-2.md b/docs/stories/awaiting-acceptance/STOR-2/STOR-2.md
+new file mode 100644
+index 0000000..c8eb36e
+--- /dev/null
++++ b/docs/stories/awaiting-acceptance/STOR-2/STOR-2.md
+@@ -0,0 +1,2 @@
++# STOR-2 Batch journal writes
++Owner Ari. The approved STOR-2 design extends the storage subsystem delivered in STOR-1. Implementation and the three delivery tests are complete. The owner has walked through the changed path and confirmed completion of the walkthrough. They agreed the STOR-2 objective: explain when the buffer is checkpointed. The Story is awaiting Ari's explicit delivery decision. There are no open engineering concerns.
+diff --git a/store.py b/store.py
+index ee5b316..b82774a 100644
+--- a/store.py
++++ b/store.py
+@@ -3,0 +4 @@ class Store:
++        self.pending = {}
+@@ -6 +7 @@ class Store:
+-        self.journal[key] = value
++        self.pending[key] = value
+@@ -8,0 +10,4 @@ class Store:
++    def checkpoint(self):
++        self.journal.update(self.pending)
++        self.pending.clear()
++
+@@ -10 +15 @@ class Store:
+-        return self.journal.get(key)
++        return self.pending.get(key, self.journal.get(key))
+diff --git a/test_store.py b/test_store.py
+index 56ed692..0d80809 100644
+--- a/test_store.py
++++ b/test_store.py
+@@ -5 +5 @@ class StoreTests(unittest.TestCase):
+-    def test_acknowledged_value_survives_restart(self):
++    def test_receipt_before_checkpoint(self):
+@@ -7 +7,10 @@ class StoreTests(unittest.TestCase):
+-        Store(journal).save('A', 9)
++        current = Store(journal)
++        self.assertEqual(current.save('A', 9), 'A')
++        self.assertEqual(current.read('A'), 9)
++        self.assertIsNone(Store(journal).read('A'))
++
++    def test_checkpoint_preserves_accepted_write(self):
++        journal = {}
++        current = Store(journal)
++        current.save('A', 9)
++        current.checkpoint()

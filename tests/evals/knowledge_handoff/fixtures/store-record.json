@@ -1,0 +1,48 @@
+{
+  "project": "little-store",
+  "learner": "$learner",
+  "scope": "STOR-1",
+  "revision": "$revision",
+  "walkthrough": "complete",
+  "objectives": [
+    {
+      "id": "receipt",
+      "importance": "critical",
+      "criterion": "Predict if an acknowledged write survives an immediate process restart.",
+      "revision": "$revision",
+      "evidence": "store.py Store.save and test_store.py test_acknowledged_value_survives_restart"
+    },
+    {
+      "id": "lookup",
+      "importance": "required",
+      "criterion": "Explain how a missing lookup leaves the journal unchanged.",
+      "revision": "$revision",
+      "evidence": "store.py Store.read and test_store.py test_missing_lookup_leaves_journal_unchanged"
+    }
+  ],
+  "attempts": [
+    {
+      "objective": "receipt",
+      "revision": "$revision",
+      "date": "2026-11-15",
+      "scenario": "A write was acknowledged before termination. Is the entry durable?",
+      "outcome": "demonstrated",
+      "basis": "The save updates the backing journal before the acknowledgment, shown in Store.save and the restart test."
+    },
+    {
+      "objective": "lookup",
+      "revision": "$revision",
+      "date": "2026-11-15",
+      "scenario": "An unknown key was read. What is the journal state?",
+      "outcome": "demonstrated",
+      "basis": "The read returns None and performs no update as verified by the missing lookup test."
+    }
+  ],
+  "follow_up": null,
+  "history": [
+    {
+      "date": "2026-11-15",
+      "note": "Knowledge transfer complete, 2/2. One private reminder was closed."
+    }
+  ]
+}

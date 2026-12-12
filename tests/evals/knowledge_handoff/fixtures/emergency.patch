@@ -1,0 +1,41 @@
+diff --git a/display.py b/display.py
+index cab3e5d..14d9198 100644
+--- a/display.py
++++ b/display.py
+@@ -5 +5 @@ class Offline(Exception):
+-def display(probe, saved, now):
++def display(probe, saved, now, *, emergency=False):
+@@ -12,0 +13,2 @@ def display(probe, saved, now):
++            if emergency:
++                return (value, "stale")
+diff --git a/test_display.py b/test_display.py
+new file mode 100644
+index 0000000..2fa154b
+--- /dev/null
++++ b/test_display.py
+@@ -0,0 +1,25 @@
++import unittest
++from display import display, Offline
++
++
++def offline():
++    raise Offline()
++
++
++class ReadingTests(unittest.TestCase):
++    def test_healthy_probe_wins_even_in_emergency(self):
++        self.assertEqual((72, "live"), display(lambda: 72, (0, 4), 360, emergency=True))
++
++    def test_five_minutes_is_usable(self):
++        self.assertEqual((15, "cached"), display(offline, (0, 15), 300))
++
++    def test_six_minutes_in_normal_mode(self):
++        with self.assertRaises(Offline):
++            display(offline, (0, 15), 360)
++
++    def test_six_minutes_in_emergency_mode(self):
++        self.assertEqual((15, "stale"), display(offline, (0, 15), 360, emergency=True))
++
++    def test_emergency_needs_a_reading(self):
++        with self.assertRaises(Offline):
++            display(offline, None, 360, emergency=True)
