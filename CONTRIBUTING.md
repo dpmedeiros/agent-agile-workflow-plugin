@@ -1,6 +1,6 @@
 # Contributing
 
-Update the shared skill under `skills/agile-workflow/` for changes that apply across projects. Keep project-specific paths, tracker conventions, and policies in the adopting project. Validate both manifests and verify that each host can install the plugin and find the skill when you change packaging.
+Keep portable procedures in their owning skill under `skills/`. Agile Workflow owns work records and delivery. Knowledge Handoff owns the walkthrough and retention assessments. Keep project-specific paths, tracker conventions, and policies in the adopting project. Validate both manifests and verify that each host can install the plugin and find its skills when you change packaging.
 
 ## Contribution license
 

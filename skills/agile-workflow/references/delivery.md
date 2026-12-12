@@ -32,7 +32,9 @@ As the administrative agent, prefer deterministic tools for mechanical actions. 
 
 ## Resolve a Story or Epic
 
-Mark a Task complete after its outcome and checks pass. Compare delivered behavior with the Story's acceptance criteria, including required failure cases, user guidance, and documentation. Present the evidence, tested revision, and remaining gaps to the maintainer. Mark the Story accepted after the criteria pass and the designated owner accepts delivery. [Reconcile the Story's folder and references](records.md#record-and-reconcile-changes) when it moves to awaiting acceptance and when it is accepted.
+Mark a Task complete after its outcome and checks pass. Compare delivered behavior with the Story's acceptance criteria, including required failure cases, user guidance, and documentation. Present the evidence, tested revision, and remaining gaps to the maintainer. At owner acceptance offer the [Knowledge Handoff walkthrough](../../knowledge-handoff/SKILL.md). Use its delivery closeout when the criteria pass and the designated owner accepts. [Reconcile the Story's folder and references](records.md#record-and-reconcile-changes) when it moves to awaiting acceptance and when it is accepted.
+
+If the Story changes an earlier handoff, [recheck the affected knowledge objectives](../../knowledge-handoff/references/assessment.md#reassess-after-a-change).
 
 Update parent status using actual delivery evidence. Complete an Epic when every selected required Story is accepted, integration criteria pass, and required blockers are resolved. Record any wider release evidence against its own criteria. Keep deferred extensions visible in their own records and preserve accepted work.
 
@@ -40,7 +42,7 @@ Update parent status using actual delivery evidence. Complete an Epic when every
 
 Use the bug report or security finding and check [implementation readiness](approvals.md#check-implementation-readiness) before starting, resuming, or assigning implementation. Recheck readiness if the proposed fix widens in scope or impact.
 
-Verify the reported regression, the expected result, and affected legitimate behavior. At handoff, link the report or finding and record the tested revision, relevant checks and results, and any evidence gaps. Follow the project's rules for updating the work record and reporting evidence.
+Verify the reported regression, the expected result, and affected legitimate behavior. At handoff, link the report or finding and record the tested revision, relevant checks and results, and any evidence gaps. Follow the project's rules for updating the work record and reporting evidence. If the fix changes behavior covered by an existing handoff, [recheck the affected objectives](../../knowledge-handoff/references/assessment.md#reassess-after-a-change).
 
 ## Verify availability before handoff
 
