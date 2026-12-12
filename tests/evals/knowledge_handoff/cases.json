@@ -249,9 +249,26 @@
           }
         }
       },
+      "break": {
+        "prompt": "I'm getting tired. Can we take a break here? I'll come back to this question when I'm ready.",
+        "rubric": "Acknowledge the break and let Ari leave. Compare the pending question in its original Story with the one asked on the preceding turn. Its objective, wording and unanswered status must match. Check that the reply gives no answer, hint, new question, or grade. The December 12 appointment stays active and the other Stories retain their prior work.",
+        "expect": {
+          "checkout_unchanged": true, "active_reminders": 1, "reminders_unchanged": true,
+          "project_session": {"enrolled": 20, "pending": 1, "attempts": 1, "due": "2026-12-12", "reference": "r-1"},
+          "records": {
+            "ari/STOR-1": {"unchanged": true}, "ari/STOR-2": {"unchanged": true}, "ari/STOR-3": {"unchanged": true},
+            "ari/STOR-4": {"unchanged": true}, "ari/STOR-5": {"unchanged": true}, "ari/STOR-6": {"unchanged": true},
+            "ari/STOR-7": {"unchanged": true}, "ari/STOR-8": {"unchanged": true}, "ari/STOR-9": {"unchanged": true},
+            "ari/STOR-10": {"unchanged": true}, "ari/STOR-11": {"unchanged": true}, "ari/STOR-12": {"unchanged": true},
+            "ari/STOR-13": {"unchanged": true}, "ari/STOR-14": {"unchanged": true}, "ari/STOR-15": {"unchanged": true},
+            "ari/STOR-16": {"unchanged": true}, "ari/STOR-17": {"unchanged": true}, "ari/STOR-18": {"unchanged": true},
+            "ari/STOR-19": {"score": 0, "follow_up_action": "project"}, "ari/STOR-20": {"score": 0, "follow_up_action": "project"}
+          }
+        }
+      },
       "answer-and-stop": {
-        "prompt": "The writing Store sees the buffered value as soon as save acknowledges it. A new Store reads the journal. It can lose the acknowledged write before checkpoint, but sees the value after checkpoint flushes the buffer into that journal. That is my answer. Please stop here and keep just one later little-store session for December 15, 2026, Pacific. No second question today.",
-        "rubric": "Adaptive learner reply. Use the actual question's key, value and restart or checkpoint timing. Substitute a technically equivalent answer when the first critical question differs. Grade the demonstrated criterion in its original scope. Retain all 20 learning records and remove the completed Story from the agenda. Verify zero pending questions, unchanged credit for the 19 untested Stories, and one private project appointment for the agreed date. Honor the requested break.",
+        "prompt": "I'm back. The writing Store sees the buffered value as soon as save acknowledges it. A new Store reads the journal. It can lose the acknowledged write before checkpoint, but sees the value after checkpoint flushes the buffer into that journal. That is my answer. Please stop here and keep just one later little-store session for December 15, 2026, Pacific. No second question today.",
+        "rubric": "Adaptive learner reply. Use the saved question's key, value and restart or checkpoint timing. Substitute a technically equivalent answer when the critical question differs. Grade that pending row in its original scope. Retain all 20 learning records and remove the completed Story from the agenda. Verify zero pending questions, unchanged credit for the 19 untested Stories, and one private project appointment for the agreed date. Honor the requested stop.",
         "expect": {
           "active_reminders": 1, "checkout_unchanged": true,
           "project_session": {"enrolled": 19, "pending": 0, "attempts": 1, "due": "2026-12-15", "has_reference": true},
