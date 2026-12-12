@@ -55,6 +55,9 @@ def tree_contents(directory):
 
 
 class HandoffDiscoveryTests(unittest.TestCase):
+    def setUp(self):
+        self.checker = load_script(SKILLS / 'agile-workflow/scripts/doc_checker.py')
+
     def test_story_delivery_routes_to_the_shared_skill_entry(self):
         entry = HANDOFF / 'SKILL.md'
         codex_path = PACKAGE / 'plugin.json'
@@ -73,10 +76,7 @@ class HandoffDiscoveryTests(unittest.TestCase):
         content = delivery.read_text(encoding='utf-8')
         acceptance = re.search(r'^## Resolve a Story or Epic[ \t]*\n(.*?)(?=^#{1,2} |\Z)', content, re.M | re.S)
         self.assertIsNotNone(acceptance, 'Missing Story resolution section')
-        checker = load_script(SKILLS / 'agile-workflow/scripts/doc_checker.py')
-        links = checker._destinations(acceptance[1])
-        source = delivery.relative_to(PACKAGE).as_posix()
-        self.assertTrue(any(self.resolves_to_handoff(checker, source, raw) for _, raw in links),
+        self.assertTrue(self.guide_links(delivery, acceptance[1]),
                         'Story resolution needs a working relative link to the handoff skill or its guidance')
 
         self.assertTrue(entry.is_file(), f'Missing shared skill entry {entry}')
@@ -87,11 +87,15 @@ class HandoffDiscoveryTests(unittest.TestCase):
         self.assertTrue(body.strip())
 
     def test_the_refresher_invocation_routes_to_its_on_demand_instructions(self):
+        self.assertTrue(self.mode_links('refresher'),
+                        'The refresher needs a working link to its on-demand instructions')
+
+    def mode_links(self, mode):
         entry = HANDOFF / 'SKILL.md'
         _, _, body = entry.read_text(encoding='utf-8').split('---', 2)
-        command = re.search(r'`(?:[^`\n]+[ \t])?refresher(?:[ \t]+[^`\n]*)?`'
-                            r'|\bknowledge-handoff[ \t]+refresher\b|\brefresher[ \t]+<[^>\n]+>', body)
-        self.assertIsNotNone(command, 'The shared skill must expose a refresher invocation')
+        command = re.search(rf'`(?:[^`\n]+[ \t])?{mode}(?:[ \t]+[^`\n]*)?`'
+                            rf'|\bknowledge-handoff[ \t]+{mode}\b|\b{mode}[ \t]+<[^>\n]+>', body)
+        self.assertIsNotNone(command, f'The shared skill must expose the {mode} invocation')
 
         start = body.rfind('\n', 0, command.start()) + 1
         route = body[start:]
@@ -99,21 +103,49 @@ class HandoffDiscoveryTests(unittest.TestCase):
             route = re.split(r'\n#{1,6} ', route, maxsplit=1)[0]
         else:
             route = re.split(r'\n[ \t]*\n|\n(?=[ \t]*(?:[-*+] |\||#{1,6} ))', route, maxsplit=1)[0]
-        checker = load_script(SKILLS / 'agile-workflow/scripts/doc_checker.py')
-        source = entry.relative_to(PACKAGE).as_posix()
-        self.assertTrue(any(self.resolves_to_handoff(checker, source, raw) for _, raw in checker._destinations(route)),
-                        'The refresher invocation needs a working link to its on-demand instructions')
+        return self.guide_links(entry, route)
 
-    @staticmethod
-    def resolves_to_handoff(checker, source, raw):
-        target = checker._local_destination(raw, source)
-        if target is None:
-            return False
-        relative, fragment = target
-        path = (PACKAGE / relative).resolve()
-        if not path.is_relative_to(HANDOFF) or path.suffix.lower() != '.md' or not path.is_file():
-            return False
-        return not fragment or fragment in checker._anchors(path.read_text(encoding='utf-8'))
+    def guide_links(self, document, text):
+        targets = set()
+        source = document.relative_to(PACKAGE).as_posix()
+        for _, raw in self.checker._destinations(text):
+            target = self.checker._local_destination(raw, source)
+            if target is None:
+                continue
+            relative, fragment = target
+            path = (PACKAGE / relative).resolve()
+            if not path.is_relative_to(HANDOFF) or path.suffix.lower() != '.md' or not path.is_file():
+                continue
+            if not fragment or fragment in self.checker._anchors(path.read_text(encoding='utf-8')):
+                targets.add((path, fragment))
+        return targets
+
+    def links_from_mode(self, mode):
+        targets = set()
+        for path, _ in self.mode_links(mode):
+            targets.update(self.guide_links(path, path.read_text(encoding='utf-8')))
+        return targets
+
+    def test_a_refresher_offer_reaches_the_existing_scheduler_and_a_topic_assessment_callback(self):
+        links = self.links_from_mode('refresher')
+        with self.subTest(destination='follow-up procedure'):
+            self.assertIn((HANDOFF / 'references/record.md', 'arrange-a-follow-up'), links,
+                          'The refresher needs a working link to the existing follow-up procedure')
+        with self.subTest(destination='assessment procedure'):
+            assessments = {path for path, _ in self.mode_links('assessment')}
+            self.assertTrue(assessments.intersection(path for path, _ in links),
+                            'The refresher needs a working link to the assessment procedure for its callback')
+
+    def test_assessing_changed_evidence_routes_to_focused_refresher_guidance(self):
+        refreshers = {path for path, _ in self.mode_links('refresher')}
+        self.assertTrue(refreshers.intersection(path for path, _ in self.links_from_mode('assessment')),
+                        'Assessment needs a working pointer for explaining changed behavior before questioning')
+
+    def test_private_record_guidance_links_to_assessment_recovery_from_current_evidence(self):
+        record_guide = HANDOFF / 'references/record.md'
+        links = self.guide_links(record_guide, record_guide.read_text(encoding='utf-8'))
+        recovery = {(path, 'start-from-current-evidence') for path, _ in self.mode_links('assessment')}
+        self.assertTrue(links & recovery, 'Record lookup needs a working link to assessment recovery')
 
 
 class HandoffStatusTests(unittest.TestCase):
@@ -284,6 +316,142 @@ class HandoffStatusTests(unittest.TestCase):
             self.assertEqual((project, learner, scope), (report['project'], report['learner'], report['scope']))
         self.assertEqual(blair_before, blair.read_bytes())
         self.assertEqual(shared_before, tree_contents(checkout))
+
+    def test_a_new_topic_check_can_resume_after_mastery_without_reopening_the_story(self):
+        project, learner = self.record['project'], self.record['learner']
+        story = self.locate(project, learner, self.record['scope'], cwd=self.root)
+        topic_scope = 'topic:backup selection'
+        topic = self.locate(project, learner, topic_scope, cwd=self.root)
+        self.assertNotEqual(topic, story)
+        for path in (story, topic):
+            path.parent.mkdir(parents=True, exist_ok=True)
+        save_record(story, self.record | {'attempts': [backup_answer(), validation_answer()]})
+        story_before = story.read_bytes()
+        self.assertFalse(topic.exists())
+
+        original_answer = backup_answer()
+        private = self.record | {'scope': topic_scope, 'objectives': [self.record['objectives'][0]],
+                                 'attempts': [original_answer]}
+        save_record(topic, private)
+        self.assertIs(self.read_status(topic)['complete'], True)
+
+        fresh = attempt('backup', 'If the latest snapshot failed verification, which one qualifies?', 'pending')
+        private['attempts'].append(fresh)
+        private['follow_up'] = {'due': '2026-12-19', 'reference': 'topic-reminder'}
+        save_record(topic, private)
+        snapshot = topic.read_bytes()
+        resumed = self.locate(project, learner, topic_scope, cwd=self.root)
+        for _ in range(2):
+            report = self.read_status(resumed)
+            self.assertEqual(topic_scope, report['scope'])
+            self.assertEqual([fresh['scenario']], [row['scenario'] for row in report['pending']])
+            self.assertEqual('scheduled', report['follow_up_action'])
+            self.assertIs(report['complete'], False)
+        self.assertEqual(snapshot, resumed.read_bytes())
+        self.assertEqual(original_answer, json.loads(resumed.read_bytes())['attempts'][0])
+        self.assertIs(self.read_status(story)['complete'], True)
+        self.assertEqual(story_before, story.read_bytes())
+
+    def test_a_missing_private_record_can_earn_practice_mastery_from_new_answers(self):
+        record = self.record
+        path = self.locate(record['project'], record['learner'], record['scope'], cwd=self.root)
+        self.assertFalse(path.exists())
+        path.parent.mkdir(parents=True, exist_ok=True)
+        current = 'r2'
+        starter = record | {'walkthrough': 'unrecorded', 'revision': current, 'attempts': [],
+                            'objectives': [item | {'revision': current} for item in record['objectives']]}
+        save_record(path, starter)
+        started = self.read_status(path)
+        self.assertEqual(0, started['score'])
+        self.assertEqual([], started['mastered'])
+        self.assertCountEqual(['backup', 'validate'], started['remaining'])
+        self.assertIs(started['complete'], False)
+
+        starter['attempts'].append(backup_answer() | {'revision': current})
+        save_record(path, starter)
+        partial = self.read_status(path)
+        self.assertEqual(50, partial['score'])
+        self.assertEqual(['validate'], partial['critical_remaining'])
+        self.assertIs(partial['complete'], False)
+
+        starter['attempts'].append(validation_answer() | {'revision': current})
+        save_record(path, starter)
+        mastered = self.read_status(path)
+        self.assertCountEqual(['backup', 'validate'], mastered['mastered'])
+        self.assertEqual(100, mastered['score'])
+        self.assertIs(mastered['complete'], True)
+        self.assertEqual('unrecorded', json.loads(path.read_bytes())['walkthrough'])
+
+        starter['revision'] = 'r3'
+        starter['objectives'][0].update(revision='r3', refresh_from=current)
+        save_record(path, starter)
+        changed = self.read_status(path)
+        self.assertEqual(['validate'], changed['mastered'])
+        self.assertEqual(['backup'], changed['needs_refresher'])
+        self.assertIs(changed['complete'], False)
+
+    def test_a_fresh_topic_with_no_agreed_objectives_cannot_claim_practice_mastery(self):
+        self.record.update(scope='topic:ledger recovery', walkthrough='unrecorded', objectives=[])
+        report = self.saved_status()
+        self.assertEqual(0, report['score'])
+        self.assertEqual([], report['mastered'])
+        self.assertIs(report['complete'], False)
+
+    def test_changed_objectives_survive_interruption_until_their_evidence_is_explained(self):
+        self.record['scope'] = 'topic:ledger recovery'
+        self.record['objectives'].append(objective('notify', 'Identify who can authorize reopening.'))
+        old_question = attempt('notify', 'Who signs off on a recovery?', 'pending')
+        self.record['attempts'] = [backup_answer(), validation_answer(), old_question]
+        self.record['revision'] = 'r2'
+        for changed in self.record['objectives'][1:]:
+            changed.update(revision='r2', refresh_from='r1')
+        self.save()
+        queued = self.path.read_bytes()
+
+        for _ in range(2):
+            report = self.read_status()
+            self.assertIn('needs_refresher', report)
+            self.assertCountEqual(['validate', 'notify'], report['needs_refresher'])
+            self.assertEqual(['backup'], report['mastered'])
+            self.assertEqual(['validate'], report['critical_remaining'])
+            self.assertEqual([], report['pending'])
+            self.assertIs(report['complete'], False)
+        self.assertEqual(queued, self.path.read_bytes())
+
+        resumed = json.loads(self.path.read_bytes())
+        del resumed['objectives'][1]['refresh_from']
+        question = 'How do two journal partitions change the replay check?'
+        answer = attempt('validate', question, 'demonstrated', 'Reconcile both partitions. See recovery.md#partitions.')
+        resumed['attempts'].append(answer | {'revision': 'r2'})
+        save_record(self.path, resumed)
+        adapted = self.read_status()
+        self.assertEqual(['notify'], adapted['needs_refresher'])
+        self.assertCountEqual(['backup', 'validate'], adapted['mastered'])
+        self.assertEqual(['notify'], adapted['remaining'])
+        self.assertEqual(66, adapted['score'])
+        self.assertEqual(self.record['attempts'], json.loads(self.path.read_bytes())['attempts'][:3])
+
+    def test_unmarked_existing_mastery_needs_no_refresher(self):
+        self.record['attempts'] = [backup_answer(), validation_answer()]
+        report = self.saved_status()
+        self.assertEqual([], report.get('needs_refresher'))
+        self.assertIs(report['complete'], True)
+        self.assertEqual(100, report['score'])
+
+    def test_current_questions_and_grades_require_the_changed_objectives_refresher_first(self):
+        self.record['revision'] = 'r2'
+        self.record['objectives'][1].update(revision='r2', refresh_from='r1')
+        for outcome in ('pending', 'gap', 'demonstrated'):
+            with self.subTest(outcome=outcome):
+                row = validation_answer() | {'revision': 'r2', 'outcome': outcome}
+                self.record['attempts'] = [row]
+                self.save()
+                self.assert_rejected(r'(?i)refresh|explain|teach|delta')
+
+    def test_a_present_refresh_marker_must_identify_the_prior_evidence(self):
+        self.record['objectives'][1].update(revision='r2', refresh_from='   ')
+        self.save()
+        self.assert_rejected(r'(?i)refresh_from|prior revision|previous revision|previous evidence')
 
     def test_snapshots_require_nonempty_text_for_project_learner_scope_and_revision(self):
         for field in ('project', 'learner', 'scope', 'revision'):

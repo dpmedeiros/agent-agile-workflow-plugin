@@ -71,6 +71,8 @@ def index_objectives(record: dict) -> dict:
         text_field(row, "criterion")
         text_field(row, "importance", ("required", "critical"))
         text_field(row, "revision")
+        if "refresh_from" in row:
+            text_field(row, "refresh_from")
         objectives[identifier] = row
     return objectives
 
@@ -94,6 +96,8 @@ def current_attempts(record: dict, objectives: dict) -> dict:
             text_field(row, "basis")
         if revision != objectives[identifier]["revision"]:
             continue
+        if "refresh_from" in objectives[identifier]:
+            raise ValueError(f"explain the changed behavior for {identifier} before recording a current attempt")
         if latest.get(identifier, {}).get("outcome") == "pending":
             raise ValueError(f"resume the pending question for {identifier} before adding another")
         latest[identifier] = row
@@ -119,14 +123,14 @@ def follow_up_action(follow_up: dict | None, walkthrough: str, complete: bool) -
 def status(record: dict) -> dict:
     project, learner, scope = identity(record)
     text_field(record, "revision")
-    walkthrough = text_field(record, "walkthrough", ("open", "complete"))
+    walkthrough = text_field(record, "walkthrough", ("open", "complete", "unrecorded"))
     objectives = index_objectives(record)
     latest = current_attempts(record, objectives)
 
     mastered = [key for key in objectives if latest.get(key, {}).get("outcome") == "demonstrated"]
     demonstrated = set(mastered)
     remaining = [key for key in objectives if key not in demonstrated]
-    complete = bool(objectives) and not remaining and walkthrough == "complete"
+    complete = bool(objectives) and not remaining and walkthrough != "open"
     return {
         "project": project,
         "learner": learner,
@@ -134,6 +138,7 @@ def status(record: dict) -> dict:
         "score": 100 * len(mastered) // len(objectives) if objectives else 0,
         "mastered": mastered,
         "remaining": remaining,
+        "needs_refresher": [key for key in objectives if "refresh_from" in objectives[key]],
         "critical_remaining": [key for key in remaining if objectives[key]["importance"] == "critical"],
         "pending": [row for row in latest.values() if row["outcome"] == "pending"],
         "complete": complete,

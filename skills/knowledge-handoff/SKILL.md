@@ -1,12 +1,12 @@
 ---
 name: knowledge-handoff
-description: Give a maintainer a refresher on a capability or how its implementation evolved. Guide Story acceptance walkthroughs and assess retained understanding after delivery.
+description: Explain a capability or its history, guide an owner through Story acceptance, or assess a learner’s understanding of a delivery or chosen topic using its current implementation.
 ---
 
 # Knowledge Handoff
 
-- **`refresher <topic>`** gives a [read-only explanation](references/refresher.md) from a capability name, a Story, or a Feature. Ask how it works today or how it evolved.
+- **`refresher <topic>`** [explains a capability](references/refresher.md) and offers an optional follow-up. Ask how it works today or how it evolved.
 - **`handoff <scope>`** starts or resumes the [walkthrough](references/handoff.md) for the designated owner at delivery or for a contributor learning an accepted Story.
-- **`assessment <scope>`** starts or resumes a [retention assessment](references/assessment.md) for an accepted delivery. Use the same mode when a change affects previously demonstrated knowledge.
+- **`assessment <scope>`** starts or resumes a [retention assessment](references/assessment.md) for an accepted delivery or a private `topic:<agreed topic>`.
 
-Load the procedure for the requested action. For handoff and assessment, find the Story or Feature by its stable ID. The shared work record owns delivery acceptance and the knowledge objectives. Confirm the participating learner's identity or chosen alias and use that learner's [private local record](references/record.md#locate-the-learners-record). Let the learner set the pace.
+Load the procedure for the requested action and follow the learner’s pace. Resolve delivery scopes by their stable Story or Feature ID. A named topic can be learned directly from project evidence. When saving or resuming progress, use the participating learner’s [private local record](references/record.md#locate-the-learners-record).

@@ -51,7 +51,9 @@ When a Story reaches owner acceptance, Agile Workflow offers [Knowledge Handoff]
 
 For an on-demand refresher, give the agent the name of a capability. In Codex, try `$agile-workflow:knowledge-handoff refresher retry safety`. In Claude Code, try `/agile-workflow:knowledge-handoff refresher how retry safety evolved`. The first request traces current behavior in source and tests. The second follows the changes that produced it. Both work in a project that tracks its changes only in Git.
 
-The Story records delivery acceptance and the agreed objectives. Each contributor keeps a private local assessment record across both hosts. Their answers, scores and reminder details stay in that record.
+After the explanation the agent offers an optional follow-up. Say “Check my understanding of retry safety in three days” to agree on what to practice and arrange a private reminder. You can start the same assessment manually on either host with `assessment topic:retry safety`. If the retry mechanism has changed since your last session, the agent shows you the old and new paths before asking you to reason through a new case.
+
+The Story records delivery acceptance and its agreed objectives. A topic you choose can have its own private objectives without any Story. Each contributor keeps a private local assessment record across both hosts. If yours goes missing, you can ask for an explanation of the current implementation or take a fresh assessment immediately. The new score counts only the answers you give in that practice. When private storage is unavailable, you can practice in the current conversation.
 
 Suppose EXP-3 delivers retryable report exports.
 
