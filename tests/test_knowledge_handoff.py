@@ -73,10 +73,7 @@ class HandoffDiscoveryTests(unittest.TestCase):
             self.assertIn(entry, entries)
 
         delivery = SKILLS / 'agile-workflow/references/delivery.md'
-        content = delivery.read_text(encoding='utf-8')
-        acceptance = re.search(r'^## Resolve a Story or Epic[ \t]*\n(.*?)(?=^#{1,2} |\Z)', content, re.M | re.S)
-        self.assertIsNotNone(acceptance, 'Missing Story resolution section')
-        self.assertTrue(self.guide_links(delivery, acceptance[1]),
+        self.assertTrue(self.section_links(delivery, 'Resolve a Story or Epic'),
                         'Story resolution needs a working relative link to the handoff skill or its guidance')
 
         self.assertTrue(entry.is_file(), f'Missing shared skill entry {entry}')
@@ -125,6 +122,23 @@ class HandoffDiscoveryTests(unittest.TestCase):
         for path, _ in self.mode_links(mode):
             targets.update(self.guide_links(path, path.read_text(encoding='utf-8')))
         return targets
+
+    def section_links(self, document, heading):
+        pattern = rf'^## {re.escape(heading)}[ \t]*\n(.*?)(?=^#{{1,2}} |\Z)'
+        section = re.search(pattern, document.read_text(encoding='utf-8'), re.M | re.S)
+        self.assertIsNotNone(section, f'Missing section {heading!r} in {document.name}')
+        return self.guide_links(document, section[1])
+
+    def test_delivery_entries_route_the_participating_owner_to_reassessment_at_acceptance(self):
+        delivery = SKILLS / 'agile-workflow/references/delivery.md'
+        handoff = HANDOFF / 'references/handoff.md'
+        target = (HANDOFF / 'references/assessment.md', 'surface-changed-knowledge-at-delivery')
+        entries = [(delivery, 'Resolve a Story or Epic'), (handoff, 'Return to delivery acceptance'),
+                   (delivery, 'Deliver a standalone fix')]
+        for document, heading in entries:
+            with self.subTest(heading=heading):
+                self.assertIn(target, self.section_links(document, heading),
+                              f'{heading} needs a direct link to the delivery reassessment procedure')
 
     def test_a_refresher_offer_reaches_the_existing_scheduler_and_a_topic_assessment_callback(self):
         links = self.links_from_mode('refresher')
@@ -316,6 +330,31 @@ class HandoffStatusTests(unittest.TestCase):
             self.assertEqual((project, learner, scope), (report['project'], report['learner'], report['scope']))
         self.assertEqual(blair_before, blair.read_bytes())
         self.assertEqual(shared_before, tree_contents(checkout))
+
+    def test_changed_delivery_reopens_only_the_participating_owners_closed_follow_up(self):
+        project, scope = self.record['project'], self.record['scope']
+        participants = {}
+        for learner in ('alex', 'blair'):
+            path = self.locate(project, learner, scope, cwd=self.root)
+            path.parent.mkdir(parents=True, exist_ok=True)
+            save_record(path, self.record | {'learner': learner, 'attempts': [backup_answer(), validation_answer()]})
+            mastered = self.read_status(path)
+            self.assertIs(mastered['complete'], True)
+            self.assertEqual('none', mastered['follow_up_action'])
+            participants[learner] = path
+
+        other_before = participants['blair'].read_bytes()
+        owner_path = participants['alex']
+        owner = json.loads(owner_path.read_bytes())
+        owner['revision'] = 'r2'
+        owner['objectives'][1].update(revision='r2', refresh_from='r1')
+        save_record(owner_path, owner)
+
+        reopened = self.read_status(owner_path)
+        self.assertEqual(['backup'], reopened['mastered'])
+        self.assertEqual(['validate'], reopened['needs_refresher'])
+        self.assertEqual('arrange', reopened['follow_up_action'])
+        self.assertEqual(other_before, participants['blair'].read_bytes())
 
     def test_a_new_topic_check_can_resume_after_mastery_without_reopening_the_story(self):
         project, learner = self.record['project'], self.record['learner']

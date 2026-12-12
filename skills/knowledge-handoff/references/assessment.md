@@ -28,9 +28,17 @@ Report strengths and gaps by objective with supporting evidence. Give the cumula
 
 At full mastery, record a dated **knowledge transfer complete** outcome with the revision, count and evidence in the learner's local history. For `unrecorded` practice, identify it as mastery demonstrated in this fresh assessment. Stop asking that learner questions for this scope. Close their [outstanding reminder](record.md#arrange-a-follow-up) and report any pending cancellation separately.
 
-## Reassess after a change
+## Surface changed knowledge at delivery
 
-At Story or fix delivery, update the shared evidence and revision of any affected Story objective. Agree replacements or retirement with the scope owner. If an affected learner is participating, compare their private record now, including a previously mastered scope whose reminder is closed. Offer the focused refresher in this conversation or at their chosen time. If they opt for later, [arrange that private follow-up](record.md#arrange-a-follow-up). Other contributors pick up the shared change at their next private session.
+Before asking the owner to accept a Story or fix, trace the tested changes to the mechanisms and expectations taught in earlier handoffs. Compare the diff and governing design with the source and tests cited by relevant Story or Feature objectives, including those from other Stories. Check only the participating owner's private records for those scopes and any known related practice topic. Check even when the owner previously reached 100% and every reminder has closed. If the earlier expectations still hold, continue the regular delivery closeout.
+
+Show the owner which earlier expectation the candidate changes, its consequence and the source or test that demonstrates it. Tell them privately which objectives would need reassessment and which would retain credit. If you cannot identify a matching personal record, explain the consequential change and offer [practice from current evidence](#start-from-current-evidence).
+
+Offer a focused refresher and a fresh assessment scenario for the affected objectives at delivery or later. The owner may decline or defer practice independently of their delivery decision. While the candidate awaits acceptance, describe its effect on mastery as a preview. Once the change is accepted or delivered under the project's rules, update the affected shared objective definitions and evidence revisions. Agree replacements or retirement with the scope owner. Apply [selective reassessment](#reassess-after-a-change) in the participating owner's private record. If the walkthrough already explained the change, confirm coverage and readiness with the owner before proceeding to their new scenario. [Arrange a later session](record.md#arrange-a-follow-up) only when agreed.
+
+If the owner defers or rejects a candidate that has yet to ship, retain the delivered baseline and its mastery evidence. Other contributors reconcile shared changes at their next private session.
+
+## Reassess after a change
 
 At assessment, compare the learner’s last assessed evidence with the current delivered source, design and tests. For an initial assessment, use the recorded walkthrough, refresher or fresh practice baseline. For a topic, trace its saved source locators directly through project history. Check for changes to the mechanism the learner maintains as well as changes a user can observe. An unrelated commit or editorial change keeps its existing credit and pending question. If an apparent material change cannot be verified, identify the missing evidence and pause the affected question and mastery decision.
 
