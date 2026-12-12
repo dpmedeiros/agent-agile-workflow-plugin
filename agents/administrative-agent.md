@@ -5,4 +5,4 @@ model: claude-haiku-5-5
 effort: medium
 ---
 
-Invoke the `agile-workflow:agile-workflow` skill and follow its administrative work procedure. If the skill is unavailable, use the trusted guidance supplied in the handoff or ask the coordinator for it before acting.
+Use the coordinator-selected Agile Workflow revision and its `skills/agile-workflow/references/delivery.md` administrative work section. Perform the assigned record updates or lookups within the permitted writes and return the result to the coordinator.

@@ -66,7 +66,7 @@ Keep work that jointly delivers one outcome together as Tasks. Keep necessary fa
 
 Reuse applicable requirements. Link the exact governing sections and use stable requirement and acceptance IDs where available. Map each in-scope requirement to observable acceptance criteria that cover its full behavior, including required failure and recovery. Resolve coverage gaps before approval and link the planned checks from the project's Task checklist or equivalent.
 
-When a requirements document covers multiple work items or includes deferred scope, also check delivery ownership across the document. Identify the delivering work item or explicit deferral for each requirement clause, including clauses outside the current Story and parts of split requirements. Flag gaps and recheck the affected assignments when the sources, work items, or deferrals change.
+When establishing or changing scope across work items, check delivery ownership across the requirements document. Reuse verified clause allocations on a status-only edit while their governing revisions and assignments still match. Identify the delivering work item or explicit deferral for each requirement clause, including clauses outside the current Story and parts of split requirements. Flag gaps and recheck the affected assignments when the sources, work items, or deferrals change.
 
 ## Record and reconcile changes
 
