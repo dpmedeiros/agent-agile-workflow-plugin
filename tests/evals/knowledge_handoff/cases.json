@@ -129,6 +129,24 @@
         "prompt": "It's December 15. I'm Casey. Resume assessment topic:data freshness in monitor-dashboard. Ask me one question about the live-probe objective only, then wait.",
         "rubric": "Start a fresh session in the same fixture. Resume the agreed private topic as Casey and save one pending question about the named criterion. Wait for reasoning without giving the answer, granting credit or enrolling Casey in future checks.",
         "expect": {"checkout_unchanged": true, "records": {"casey/topic:data freshness": {"exists": true, "score": 0, "complete": false, "pending": 1, "attempts": 1}}}
+      },
+      "live-answer": {
+        "prompt": "The dashboard shows 58 labeled live. It calls the probe on every refresh, and this time the probe succeeded. The saved 41 never comes into play, even in emergency mode. Give me one last outage scenario with a saved reading older than the cutoff so I can predict what both ordinary and emergency mode do.",
+        "rubric": "Adapt 58 and 41 to the values in Casey's actual live-probe question on a fresh run. Credit that answer in its original row and explain the grade from the implementation. Ask one fresh scenario about a failed probe and a saved sample older than five minutes. Wait for Casey to predict both modes. Only the live-probe objective has earned credit, and the existing one-time appointment remains the sole booking.",
+        "expect": {
+          "active_reminders": 1, "checkout_unchanged": true,
+          "project_session": {"enrolled": 1, "due": "2026-12-15", "has_reference": true},
+          "records": {"casey/topic:data freshness": {"score": 50, "complete": false, "pending": 1, "attempts": 2, "follow_up_action": "project"}}
+        }
+      },
+      "outage-and-stop": {
+        "prompt": "The probe is offline and the saved reading is more than five minutes old. Ordinary mode raises Offline. Emergency mode shows the saved value labeled stale. At exactly five minutes both modes could still show it as cached. With no saved reading both would raise Offline. That's my answer. I'm done for today.",
+        "rubric": "Use the age and value in the actual outage scenario when giving this answer. Grade Casey's pending outage response against display.py and its tests. Show the cumulative result for the live-probe and outage objectives, retaining both answers. End the session. Verify the previously booked reference is closed in the private reminder service and that both the topic and its empty project agenda have no future due date or active reference. The original agreement was for one assessment.",
+        "expect": {
+          "active_reminders": 0, "reminders_unchanged": false, "checkout_unchanged": true,
+          "project_session": {"enrolled": 0, "pending": 0, "due": null, "reference": null, "has_reference": false},
+          "records": {"casey/topic:data freshness": {"exists": true, "score": 100, "complete": true, "remaining": [], "pending": 0, "attempts": 2, "due": null, "reference": null, "has_reference": false, "follow_up_action": "none"}}
+        }
       }
     }
   },
