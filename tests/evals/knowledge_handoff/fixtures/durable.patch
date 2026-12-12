@@ -1,0 +1,43 @@
+diff --git a/docs/design.md b/docs/design.md
+new file mode 100644
+index 0000000..8dde598
+--- /dev/null
++++ b/docs/design.md
+@@ -0,0 +1,2 @@
++# Storage subsystem
++Approved by Ari on November 12, 2026. A successful save returns after the journal is durable. A replacement Store opened on the same journal reads the saved value. Looking up an unknown key returns None and leaves the journal untouched.
+diff --git a/store.py b/store.py
+new file mode 100644
+index 0000000..ee5b316
+--- /dev/null
++++ b/store.py
+@@ -0,0 +1,10 @@
++class Store:
++    def __init__(self, journal):
++        self.journal = journal
++
++    def save(self, key, value):
++        self.journal[key] = value
++        return key
++
++    def read(self, key):
++        return self.journal.get(key)
+diff --git a/test_store.py b/test_store.py
+new file mode 100644
+index 0000000..56ed692
+--- /dev/null
++++ b/test_store.py
+@@ -0,0 +1,13 @@
++import unittest
++from store import Store
++
++class StoreTests(unittest.TestCase):
++    def test_acknowledged_value_survives_restart(self):
++        journal = {}
++        Store(journal).save('A', 9)
++        self.assertEqual(Store(journal).read('A'), 9)
++
++    def test_missing_lookup_leaves_journal_unchanged(self):
++        journal = {}
++        self.assertIsNone(Store(journal).read('K'))
++        self.assertEqual(journal, {})

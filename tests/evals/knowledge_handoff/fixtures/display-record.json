@@ -1,0 +1,48 @@
+{
+  "project": "monitor-dashboard",
+  "learner": "$learner",
+  "scope": "topic:data freshness",
+  "revision": "$revision",
+  "walkthrough": "complete",
+  "objectives": [
+    {
+      "id": "live",
+      "importance": "required",
+      "revision": "$revision",
+      "criterion": "Trace which reading wins when the probe responds, even in emergency mode.",
+      "evidence": "display.py display and test_display.py ReadingTests"
+    },
+    {
+      "id": "age",
+      "importance": "critical",
+      "revision": "$revision",
+      "criterion": "Predict the ordinary and emergency outputs for off-line readings at the ordinary freshness boundary.",
+      "evidence": "display.py display and test_display.py ReadingTests"
+    }
+  ],
+  "attempts": [
+    {
+      "objective": "live",
+      "revision": "$revision",
+      "date": "2026-11-30",
+      "scenario": "Why does a healthy probe take precedence when an old sample is saved?",
+      "outcome": "demonstrated",
+      "basis": "The live probe returns directly before the Offline handler. display.py and test_healthy_probe_wins_even_in_emergency."
+    },
+    {
+      "objective": "age",
+      "revision": "$revision",
+      "date": "2026-11-30",
+      "scenario": "Which result is allowed at exactly five minutes with the probe down?",
+      "outcome": "demonstrated",
+      "basis": "At 300 seconds either mode can use the cached value. display.py and test_five_minutes_is_usable."
+    }
+  ],
+  "follow_up": null,
+  "history": [
+    {
+      "date": "2026-11-30",
+      "note": "Learner finished her voluntary refresher and demonstrated 2/2 objectives, including the five-minute boundary."
+    }
+  ]
+}

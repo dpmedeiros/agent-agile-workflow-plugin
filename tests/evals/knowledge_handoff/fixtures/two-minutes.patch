@@ -1,0 +1,16 @@
+diff --git a/display.py b/display.py
+index 14d9198..4578705 100644
+--- a/display.py
++++ b/display.py
+@@ -12 +12 @@ def display(probe, saved, now, *, emergency=False):
+-        if now - observed > 300:
++        if now - observed > 120:
+diff --git a/test_display.py b/test_display.py
+index 2fa154b..b1e535c 100644
+--- a/test_display.py
++++ b/test_display.py
+@@ -13,2 +13,2 @@ class ReadingTests(unittest.TestCase):
+-    def test_five_minutes_is_usable(self):
+-        self.assertEqual((15, "cached"), display(offline, (0, 15), 300))
++    def test_two_minutes_is_usable(self):
++        self.assertEqual((15, "cached"), display(offline, (0, 15), 120))

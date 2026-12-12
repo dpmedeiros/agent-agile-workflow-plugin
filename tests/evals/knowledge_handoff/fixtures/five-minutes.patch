@@ -1,0 +1,7 @@
+diff --git a/display.py b/display.py
+index b0715cb..cab3e5d 100644
+--- a/display.py
++++ b/display.py
+@@ -11,0 +12,2 @@ def display(probe, saved, now):
++        if now - observed > 300:
++            raise

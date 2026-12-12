@@ -45,6 +45,28 @@ Use the bundled [Epic template](skills/agile-workflow/assets/templates/epic.md) 
 - “Check whether Story BILL-42 is ready to implement. Report the evidence for each prerequisite.”
 - “Resume the next unblocked Task for BILL-42 and report what the maintainer needs to accept the Story.”
 
+## Walk through a delivery and assess retention
+
+When a Story reaches owner acceptance, Agile Workflow offers [Knowledge Handoff](skills/knowledge-handoff/SKILL.md). To start explicitly in Codex, use `$agile-workflow:knowledge-handoff handoff EXP-3`. In Claude Code, use `/agile-workflow:knowledge-handoff handoff EXP-3`. On either host, use `assessment project` with the same skill to practice what is due across your enrolled Stories and topics, or `assessment EXP-3` to focus on that Story.
+
+If you opt into follow-up on twenty Stories, one private project reminder covers them. A sitting starts with due critical objectives across those Stories and stops at three short questions or about ten minutes, whichever comes first. You can choose a smaller limit or stop earlier. The agent saves your place and carries unfinished work into your next agreed sitting. [Project assessments](skills/knowledge-handoff/references/project-session.md)
+
+For an on-demand refresher, give the agent the name of a capability. In Codex, try `$agile-workflow:knowledge-handoff refresher retry safety`. In Claude Code, try `/agile-workflow:knowledge-handoff refresher how retry safety evolved`. The first request traces current behavior in source and tests. The second follows the changes that produced it. Both work in a project that tracks its changes only in Git.
+
+After the explanation the agent offers an optional follow-up. Say “Check my understanding of retry safety in three days” to agree on what to practice and arrange a private reminder. You can start the same assessment manually on either host with `assessment topic:retry safety`. If the retry mechanism has changed since your last session, the agent shows you the old and new paths before asking you to reason through a new case.
+
+The Story records delivery acceptance and its agreed objectives. A topic you choose can have its own private objectives without any Story. Each contributor keeps a private local assessment record across both hosts. If yours goes missing, you can ask for an explanation of the current implementation or take a fresh assessment immediately. The new score counts only the answers you give in that practice. When private storage is unavailable, you can practice in the current conversation.
+
+Suppose EXP-3 delivers retryable report exports.
+
+1. On May 2 the export tests pass. The agent shows where an export is saved and how the caller receives its identifier. The owner asks, “What if the reply is lost after the file is written?” They inspect the lookup and its retry test together.
+2. The owner finishes the walkthrough. They agree to trace a normal export and explain the critical rule that a retry returns the original file. The owner accepts delivery. Their private reminder service confirms a May 5 assessment. The Story records the objectives and that follow-up was arranged.
+3. On May 5 the owner traces the normal export correctly. They predict that retrying a lost reply creates a second file. The agent opens the retry test and shows how the stable request key finds the first file. The score is **1/2 (50%)**. The owner chooses May 9 for another attempt.
+4. On May 9 the agent asks how to investigate a retry after the worker restarted. The owner traces the saved request key to the original file and identifies the test that verifies lookup after restart. The score reaches **2/2 (100%)**. The agent records mastery locally. With all enrolled work complete, it confirms the owner's project reminder has closed. A teammate can learn the same Story on their own schedule.
+5. On June 9 a new Story introduces a 30-day expiry for saved exports. Before the owner accepts, the agent shows the test where a late retry returns an expiry error. The normal export objective still applies. The agent offers to revisit just the retry guarantee and assess it with a late-retry scenario. The owner can choose when to practice while deciding on delivery separately.
+
+The status helper uses Python 3.10 or later. If a private reminder is unavailable, the agent saves the due date locally and gives the learner the manual assessment invocation. [Private records and scoring](skills/knowledge-handoff/references/record.md)
+
 ## Check outgoing documentation
 
 For projects without a configured documentation checker, the bundled checker supports a one-off check or an opt-in pre-push hook. Inspect existing hooks first. Install the hook only when the user chooses it.
