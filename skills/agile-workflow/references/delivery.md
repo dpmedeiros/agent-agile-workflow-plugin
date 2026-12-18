@@ -2,6 +2,8 @@
 
 ## Honor the requested endpoint
 
+For each [governed action](approvals.md#check-a-governed-action), check only the requested endpoint and its prerequisites. Draft, merge and publication decisions each have their own scope. Check `deploy` separately for the target environment. Where external protection is required, verify that the [protected executor](evidence-policy.md#record-and-execute) enforces current conditions. Verify what actually happened. On interruption, reconcile the operation and destination before considering a retry.
+
 Carry the authorized endpoint into each helper and handoff. A commit request ends at the local commit. A branch push ends at the named remote ref. Opening a draft PR authorizes its required commit and push and ends at the draft. A CI-monitoring request ends at the requested check result. Select a full publication workflow only when requested. Apply the project’s publication window and approval rules, including any required consent for the exact revision before landing.
 
 ## Start or resume a Story or Task
@@ -32,11 +34,17 @@ As the administrative agent, prefer deterministic tools for mechanical actions. 
 
 ## Resolve a Story or Epic
 
+For enrolled Stories and standalone fixes, [check the combined candidate](approvals.md#check-a-governed-action) at `present`. Use one delivery conversation. When Knowledge Handoff is selected, reference the owner's verified answer to its delivery question. Keep personal assessment history private. Recheck at `accept` before recording acceptance.
+
+For enrolled work, require separate acceptance and publication confirmations by default. Combine them only when the effective policy explicitly allows the pair and the same authorized human explicitly grants both after presentation. Verify each grant independently and honor mandatory separation. The owner may accept without publishing.
+
 Mark a Task complete after its outcome and checks pass. Compare delivered behavior with the Story's acceptance criteria, including required failure cases, user guidance, and documentation. Present the evidence, tested revision, and remaining gaps to the maintainer. Offer the [Knowledge Handoff walkthrough](../../knowledge-handoff/SKILL.md). Before the designated owner decides, [surface changes to earlier knowledge](../../knowledge-handoff/references/assessment.md#surface-changed-knowledge-at-delivery) and offer focused reassessment where relevant. Use the handoff closeout when the criteria pass and the owner accepts. [Reconcile the Story's folder and references](records.md#record-and-reconcile-changes) when it moves to awaiting acceptance and when it is accepted.
 
 Update parent status using actual delivery evidence. Complete an Epic when every selected required Story is accepted, integration criteria pass, and required blockers are resolved. Record any wider release evidence against its own criteria. Keep deferred extensions visible in their own records and preserve accepted work.
 
 ## Deliver a standalone fix
+
+Apply the same [presentation and acceptance checks](#resolve-a-story-or-epic) to an enrolled fix.
 
 Use the bug report or security finding and check [implementation readiness](approvals.md#check-implementation-readiness) before starting, resuming, or assigning implementation. Recheck readiness if the proposed fix widens in scope or impact.
 
