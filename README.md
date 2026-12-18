@@ -10,6 +10,8 @@ Use Agile Workflow to plan a change, check when it is ready to implement, and re
 
 If you cannot confirm a project's enrollment or obtain its required inputs, consult its administrator before proceeding with the affected action. We strongly recommend the [Engineering Workflows Guide](https://github.com/dpmedeiros/agent-plugin-marketplace/blob/main/docs/engineering-workflows.md) for seeing how design, implementation, and delivery fit together.
 
+<a id="install"></a>
+
 ## 2. Install the plugin
 
 Install from the shared marketplace. If you already use this repository's old marketplace, remove that copy first.
@@ -40,7 +42,9 @@ Give the agent a work item and point it to the project's tracker and approval ru
 
 > Use Agile Workflow to check whether this issue is ready to implement. Use our project rules. Show what is approved, what is missing, and who can resolve it. Leave the tracker as it is.
 
-Once the work is ready, authorize the agreed scope through the project's normal process. When the change is back for review, ask Agile Workflow to compare the latest tests and review with the exact revision you are deciding whether to accept. [More prompts and project setup options](USER-GUIDE.md#use-it-in-a-project)
+<a id="example-prompts"></a>
+
+Once the work is ready, authorize the agreed scope through the project's normal process. When the change is back for review, ask Agile Workflow to compare the latest tests and review with the exact revision you are deciding whether to accept. [More example prompts](USER-GUIDE.md#example-prompts)
 
 <a id="check-engineering-evidence"></a>
 <a id="propose-a-policy"></a>
@@ -85,18 +89,20 @@ Expect `applied`, then `verified`. A second plan should show no changes. This ve
 
 ## 6. Activate the policy and check your first action
 
-After the host checks pass, have the authorized human approve the exact policy revisions and explicitly authorize activation. Then ask Agile Workflow to check a real work item against the active policy.
+After the host checks pass, have the authorized human approve the exact policy revisions and explicitly authorize activation. Use the project's protected activation procedure and verify which revisions are active. Then ask Agile Workflow to check a real work item against the active policy.
 
 > Check whether this pull request meets the active engineering evidence policy at its current revision. Show any missing evidence or approvals and who can supply them. Leave the merge to me.
 
-If a required protection is still unverified, keep activation pending. [Activation, recovery, and offline validation](USER-GUIDE.md#check-engineering-evidence)
+If a required protection is still unverified, keep activation pending. [Activation and recovery](USER-GUIDE.md#verify-protection-and-activate)
 
-<a id="walk-through-a-delivery-and-assess-retention"></a>
-<a id="check-outgoing-documentation"></a>
+<a id="run-an-offline-check"></a>
+
+You can also [run the validator offline](USER-GUIDE.md#run-an-offline-check) against the inputs supplied by your trusted coordinator.
 
 ## Where to go next
 
 - [Use the project tracker and templates](USER-GUIDE.md#use-it-in-a-project)
-- [Walk through a delivery and revisit what you learned](USER-GUIDE.md#walk-through-a-delivery-and-assess-retention)
-- [Check documentation before pushing](USER-GUIDE.md#check-outgoing-documentation)
+- <a id="walk-through-a-delivery-and-assess-retention"></a>[Walk through a delivery and revisit what you learned](USER-GUIDE.md#walk-through-a-delivery-and-assess-retention)
+- <a id="check-outgoing-documentation"></a>[Check documentation before pushing](USER-GUIDE.md#check-outgoing-documentation)
+- <a id="license-and-trademarks"></a>[License and trademarks](USER-GUIDE.md#license-and-trademarks)
 - [Read the full Agile Workflow user guide](USER-GUIDE.md)
