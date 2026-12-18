@@ -18,7 +18,7 @@ Read the target project's agent and contribution guidance. Locate its authoritat
 | Review a Story's documents, check or record approval, or assess readiness to implement a Story or fix | [Review, approval, and readiness](references/approvals.md) |
 | Schedule, delegate, resume, integrate, or complete delivery | [Story and Task delivery](references/delivery.md) or [standalone fixes](references/delivery.md#deliver-a-standalone-fix) |
 | Explain a capability or its history on demand, walk the owner through a delivery, or assess retained understanding | [Knowledge Handoff](../knowledge-handoff/SKILL.md) |
-| Carry out a delegated administrative task | [Administrative work](references/delivery.md#administrative-work) |
+| Handle routine tracker tasks or delegate a batch | [Administrative work](references/delivery.md#administrative-work) |
 | Prepare a documentation push | [Project documentation checks](references/delivery.md#before-a-documentation-push) |
 
 For read-only requests, report the current evidence and any missing decision. Before an authorized edit, identify the owning record and use the project's procedure for synchronizing affected records and summaries.
