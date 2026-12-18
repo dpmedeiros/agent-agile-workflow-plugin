@@ -58,4 +58,4 @@ For a claim about the default branch, verify the current remote tip. With stacke
 
 ## Before a documentation push
 
-Use the project’s configured documentation checks. If the project lacks a checker, see [optional documentation checker setup](../../../README.md#check-outgoing-documentation).
+Use the project’s configured documentation checks. If the project lacks a checker, see [optional documentation checker setup](../../../USER-GUIDE.md#check-outgoing-documentation).
