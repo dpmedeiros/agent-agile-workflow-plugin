@@ -28,9 +28,9 @@ Use the project's configured independent review procedure to select and qualify 
 
 ## Administrative work
 
-Run a single status lookup or other small mechanical action directly. For a batch that warrants delegation, use the bounded administrative role. Specify the affected records, evidence and permitted writes.
+Use deterministic tools such as tracker commands or project scripts for routine lookups and updates. Run small tasks directly. When a batch warrants delegation, use a regular subagent and tell it which records to inspect, which evidence to use, and which writes are permitted.
 
-As the administrative agent, prefer deterministic tools for mechanical actions. For a status or approval update, use the recorded decision and its exact scope. When that update changes a Story's state, [reconcile its folder and references](records.md#record-and-reconcile-changes) within the assignment's permitted writes. Refer consequential engineering or approval decisions to the authorized owner and ambiguous records to the coordinator. Return the records inspected, changes made, evidence and unresolved discrepancies so the coordinator can verify the result.
+Use the recorded decision and its exact scope when updating a status or approval. If a decision changes a Story’s state, [reconcile its folder and references](records.md#record-and-reconcile-changes) within the permitted writes. The authorized owner makes engineering and approval decisions. The coordinator resolves ambiguous records and verifies the subagent’s result. Return the records inspected, the changes made, their evidence and any unresolved discrepancies.
 
 ## Resolve a Story or Epic
 
