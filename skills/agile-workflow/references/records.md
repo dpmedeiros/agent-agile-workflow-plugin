@@ -70,8 +70,6 @@ When establishing or changing scope across work items, check delivery ownership 
 
 ## Record and reconcile changes
 
-Before advancing a record through a [governed action](approvals.md#check-a-governed-action), verify that transition. For enrolled work, link the [verified sources](evidence-policy.md#use-native-evidence) and decision in the existing record where authorized. Follow the [retention and disclosure rules](evidence-policy.md#record-and-execute) for each audience. Preserve earlier outcomes when recording a correction or reopening work. Keep private evidence locations out of public records and board summaries.
-
 Keep proposed membership provisional until the scope owner selects it. For an authorized change that creates a Story or changes its state, use the [Story folder rules](#story-folders-by-state) to check the destination before writing. Update the owning record, preserving requirements identifiers and completed work evidence.
 
 Reconcile the parent Epic, dependencies, indexes, and configured board summaries. Run any project inventory check. When a Story moves, verify its references point to the new path and run any project link check. Check [readiness](approvals.md#check-implementation-readiness) before treating selected work as implementation-ready.
