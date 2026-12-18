@@ -45,9 +45,11 @@ Browse Markdown Stories under `docs/stories/<state>/` when using the default lay
 
 Use the bundled [Epic template](skills/agile-workflow/assets/templates/epic.md) or [Story template](skills/agile-workflow/assets/templates/story.md) when your project has no format for that record. To use your own template, give the agent its path in the request or record the path in your project's agent or contribution guide. For example, write “For Agile Workflow, use `docs/templates/epic.md` for Epics and `docs/templates/story.md` for Stories.” You can override either template independently.
 
-- “Use Agile Workflow to split recurring billing into independently acceptable Stories. Keep the proposals read-only.”
+### Example prompts
+
+- “Use Agile Workflow to split recurring billing into Stories I can accept separately. Show the proposed split before editing the tracker.”
 - “Check whether Story BILL-42 is ready to implement. Report the evidence for each prerequisite.”
-- “Resume the next unblocked Task for BILL-42 and report what the maintainer needs to accept the Story.”
+- “Check whether the tests and review for BILL-42 cover the current pull request head. Tell me what I still need before deciding whether to accept it.”
 
 ## Check engineering evidence
 
