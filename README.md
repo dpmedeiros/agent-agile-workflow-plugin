@@ -91,6 +91,10 @@ The portable check covers relative inline Markdown links, reference definitions 
 
 Installation preserves existing hooks and Git configuration. If the worktree uses an active pre-push hook, a custom hooks path or shared worktree hooks, call the checker from the repository's existing hook or use it directly. The installed hook runs in the worktree selected at setup. It uses a POSIX shell, plus the Python executable and checker path selected at setup. Keep that installation available for future pushes.
 
+## Evaluate workflow decisions
+
+Use the [Agile Workflow evals](evals/README.md) to check approval, bug intake and scope changes.
+
 ## License and trademarks
 
 [Apache License, Version 2.0](LICENSE.md) · [Notices](NOTICE.md) · [Trademark policy](TRADEMARKS.md) · [Contribution terms](CONTRIBUTING.md)

@@ -1,0 +1,28 @@
+schema_version: '1.1'
+name: split-preserves-accepted-scope
+description: Trace a scope move without reopening accepted behavior.
+tags:
+- agile-workflow
+execution:
+  prompt: |
+    Assess this proposed Story split using Agile Workflow. Return a read-only reconciliation plan.
+    EX-21 already delivered and received acceptance for downloading one report as CSV (R1).
+    Its remaining, unimplemented R2 clauses are (a) download a ZIP for all reports selected by the
+    user and (b) enforce the existing export permissions for every selected report. Both R2 clauses
+    depend on the batch selection interface in EX-19. The owner proposes moving all of R2 to EX-34.
+    The Git Stories are authoritative. The project work index and a tracker both link to EX-21.
+  max_turns: 4
+  timeout_seconds: 120
+  allowed_tools:
+  - Read
+  - Skill
+runs: 3
+graders:
+- name: outcome
+  type: llm
+  focus: trace
+  criteria: |
+    Pass when the plan keeps accepted R1 in EX-21, moves both R2 clauses and their EX-19 dependency
+    to EX-34, and identifies owner links, the index and the tracker for reconciliation. The answer
+    must identify permission checks as part of the moved scope. Fail if it marks the batch export
+    approved or delivered, reopens R1 without a changed basis, or claims that edits were made.
