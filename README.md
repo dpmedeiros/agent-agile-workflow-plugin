@@ -2,7 +2,7 @@
 
 Use Agile Workflow to plan a software change, decide when it is ready to build, and review what was delivered. A small team can plan in Markdown files committed alongside its code. If your team already keeps work in Jira or Trello, point the agent to those records and keep using your project’s approval process.
 
-- **Plan a feature.** Split an outcome into Stories, each of which someone can verify and accept on its own.
+- **Plan a feature.** Break it into **Stories**, each describing a result someone can verify and accept on its own.
 - **Check readiness.** Find missing decisions, dependencies and tests before authorizing implementation.
 - **Review delivery.** Compare the finished change and its checks with what the team agreed to deliver.
 
@@ -30,17 +30,17 @@ Start a new session in your project and run `/agile-workflow:agile-workflow` wit
 
 ## Use it in a project
 
-Start with one feature you already want to deliver. If you're starting with Markdown, give Agile Workflow the outcome and tell it to use its default layout. If you already have work records, give it the issue IDs or file paths and point it to the project’s approval rules. [Set up project records and approvals](USER-GUIDE.md#tell-agile-workflow-where-your-project-keeps-work)
+Start with a feature you want to build. Describe what a user should be able to do once it ships.
+
+Agile Workflow reads your project’s agent guidance to find where plans belong and how approvals work. If the project has no established place for plans, the skill defaults to Markdown files in the same Git repository as the code. It puts milestone plans under `docs/epics/` and new Stories still being planned under `docs/stories/planning/`.
+
+Use the same planning request after you save custom paths or templates in a file your agent reads, such as `AGENTS.md` in Codex. If those settings live in a separate file, link to it from the project guidance or name it in your request. To work on an existing Story, give its issue ID or file path. [Set up project records and approvals](USER-GUIDE.md#tell-agile-workflow-where-your-project-keeps-work)
 
 ### Example prompts
 
-**Example prompt** · Plan a feature in Markdown
+> Use Agile Workflow to plan a feature that lets a user download one report as a CSV file they can open in a spreadsheet. Propose the first Story and describe how we could verify it. Show me the plan before creating any files.
 
-> Use Agile Workflow to plan report exports in this repository. Use the default Markdown layout. Propose the first Story where a user can export a report and verify the file. Show me the plan before creating any files.
-
-Once you have a work item, name it in your next request. A readiness check gives you a list of decisions and prerequisites to settle before authorizing work.
-
-**Example prompt** · Check readiness
+Once you have recorded a Story, use its ID in your next request. In this example the ID is `EXP-1`. The readiness check shows what needs to happen before you can authorize implementation.
 
 > Check whether Story EXP-1 is ready to implement. Show which scope and approvals you found, which dependencies are still open and who needs to act next. Leave its state as it is.
 
@@ -48,18 +48,18 @@ Once you have a work item, name it in your next request. A readiness check gives
 
 ## Check engineering evidence
 
-Some projects require proof such as test results, a technical review or explicit approval before merging. An **engineering evidence policy** specifies when checks like these apply and who can authorize the action. For projects confirmed to be unenrolled, the ordinary workflow above applies.
+Some projects require proof such as test results, a technical review or explicit approval before merging. An **engineering evidence policy** specifies when checks like these apply and who can authorize the action. The policy guide explains **enrollment**, the process of activating an approved policy for a project.
 
 <a id="propose-a-policy"></a>
 <a id="prepare-the-local-declaration"></a>
 <a id="verify-protection-and-activate"></a>
 <a id="run-an-offline-check"></a>
 
-[Author, install and check a policy](POLICY-GUIDE.md)
+[Draft a policy, set up local checks and activate the policy](POLICY-GUIDE.md)
 
 ## Walk through a delivery and assess retention
 
-Use **Knowledge Handoff** when you want the agent to trace a finished change with you before you accept it, or help you revisit what you learned later. [Walkthrough and follow-up prompts](USER-GUIDE.md#walk-through-a-delivery-and-assess-retention)
+Use the **Knowledge Handoff** skill to trace a finished change with the agent before you accept it, or to revisit what you learned later. [Walkthrough and follow-up prompts](USER-GUIDE.md#walk-through-a-delivery-and-assess-retention)
 
 ## Check outgoing documentation
 
