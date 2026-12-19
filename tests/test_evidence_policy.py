@@ -680,6 +680,78 @@ class EvidencePolicyTests(unittest.TestCase):
             report = self.run_check(snapshot, "eligible", 0)
             self.assertRule(report, "shared", "verify-retry", "satisfied")
 
+    def test_corrective_review_must_be_independent_of_selected_evidence(self):
+        snapshot = read_snapshot()
+        add_layer(
+            snapshot, "project", "present",
+            {"id": "code-review", "activity": "code-review", "kind": "review",
+             "owner": "reviewer", "role": "reviewer", "distinct_from": ["producer"]},
+        )
+        add_layer(
+            snapshot, "corporate", "production",
+            {"id": "production", "activity": "production", "kind": "decision",
+             "owner": "producer", "role": "producer"},
+        )
+        events = snapshot["history"]["events"]
+        events.extend([
+            observation(snapshot, "corporate", "production", "decision", "production-decision",
+                        role="producer", principal="developer", actor_kind="human",
+                        decision_action="production", decision_target=snapshot["scope"]),
+            observation(snapshot, "project", "code-review", "review", "initial-review",
+                        role="reviewer", principal="initial-reviewer", session="initial-session"),
+            observation(snapshot, "project", "code-review", "finding", "late-finding",
+                        finding_type="technical", status="failed"),
+            observation(snapshot, "project", "code-review", "review", "first-recheck",
+                        role="reviewer", principal="developer", session="first-session",
+                        links=["late-finding"]),
+            observation(snapshot, "project", "code-review", "disposition", "first-disposition",
+                        links=["late-finding", "first-recheck"]),
+        ])
+        report = self.run_check(snapshot, "blocked", 1)
+        self.assertRule(report, "project", "code-review", "failed", evidence=["late-finding"])
+        self.assertRule(report, "corporate", "production", "satisfied", evidence=["production-decision"])
+        self.assertRule(report, "shared", "verify-retry", "satisfied")
+
+        review_rule = snapshot["policies"][1]["rules"][0]["require"]["present"][0]
+        production_rule = snapshot["policies"][2]["rules"][0]["require"]["production"][0]
+        del review_rule["distinct_from"]
+        production_rule["distinct_from"] = ["reviewer"]
+        with self.subTest("the other role declares separation"):
+            report = self.run_check(snapshot, "blocked", 1)
+            self.assertRule(report, "project", "code-review", "failed", evidence=["late-finding"])
+
+        events.extend([
+            observation(snapshot, "project", "code-review", "review", "independent-recheck",
+                        role="reviewer", principal="second-reviewer", session="second-session",
+                        links=["late-finding"]),
+            observation(snapshot, "project", "code-review", "disposition", "verified-disposition",
+                        links=["late-finding", "independent-recheck"]),
+        ])
+        report = self.run_check(snapshot, "eligible", 0)
+        review = self.assertRule(report, "project", "code-review", "satisfied")
+        self.assertIn("independent-recheck", review["evidence"])
+        self.assertIn("verified-disposition", review["evidence"])
+        self.assertNotIn("first-recheck", review["evidence"])
+
+        snapshot["action"] = "accept"
+        snapshot["policies"][1]["rules"][0]["require"]["accept"] = [
+            {"id": "acceptance", "activity": "acceptance", "kind": "decision",
+             "owner": "maintainer", "role": "maintainer"},
+        ]
+        proofs = [proof for row in report["rules"] for proof in row["evidence"]]
+        events.extend([
+            presentation(snapshot, "project", "acceptance", *proofs, at="2030-05-07T11:30:00Z"),
+            observation(snapshot, "project", "acceptance", "decision", "accepted-candidate",
+                        role="maintainer", principal="owner", actor_kind="human",
+                        decision_action="accept", decision_target=snapshot["candidate"],
+                        at="2030-05-07T11:45:00Z", links=["presented-results"]),
+        ])
+        self.run_check(snapshot, "eligible", 0)
+
+        with self.subTest("acceptance must cite the disposition"):
+            events[-2]["links"].remove("verified-disposition")
+            self.run_check(snapshot, "blocked", 1)
+
     def test_review_regression_evidence_finding_requires_designated_correction_review(self):
         snapshot = read_snapshot()
         obligations = snapshot["policies"][0]["rules"][0]["require"]["present"]

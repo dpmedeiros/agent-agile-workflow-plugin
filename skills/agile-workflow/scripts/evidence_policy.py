@@ -1,7 +1,7 @@
 """Evaluate one trusted Engineering Evidence v1 snapshot without writing state."""
 
 from collections import defaultdict
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime
 import json
 from pathlib import Path
@@ -372,50 +372,39 @@ class History:
             and ("expires_at" not in event or self.checked_at < utc(event["expires_at"]))
         )
 
-    def unresolved_findings(self, requirement, applicable):
-        events = self.by_requirement[requirement.key]
-        for finding in events:
-            if finding["kind"] != "finding":
-                continue
-            if any(
-                finding[name] != self.context[CONTEXT.index(name)]
+    def findings(self, requirement):
+        for event in self.by_requirement[requirement.key]:
+            if event["kind"] == "finding" and all(
+                event[name] == self.context[CONTEXT.index(name)]
                 for name in ("project", "work", "scope", "target")
             ):
-                continue
-            if not any(self.closes(event, finding, requirement, applicable) for event in events):
-                yield finding
+                yield event
 
-    def closes(self, event, finding, requirement, applicable):
-        if (
-            event["kind"] != "disposition" or not self.current(event)
-            or binding(event, FINDING_BINDING) != binding(finding, FINDING_BINDING)
-            or finding["id"] not in event["links"]
-            or self.order[event["id"]] <= self.order[finding["id"]]
-        ):
-            return False
-        if finding["finding_type"] == "classification":
-            return (event.get("actor_kind") == "human" and "principal" in event
-                    and "disposition_role" in requirement.obligation
-                    and event.get("role") == requirement.obligation["disposition_role"])
-
-        review_id = requirement.obligation.get("correction_review", requirement.obligation["id"])
-        policy, revision, _, part = requirement.key
-        review_key = (policy, revision, review_id, part)
-        review_requirement = applicable.get(review_key)
-        if review_requirement is None or review_requirement.obligation["kind"] != "review":
-            return False
-
-        for link in event["links"]:
-            review = self.events.get(link)
+    def dispositions(self, requirement, finding):
+        for event in self.by_requirement[requirement.key]:
             if (
-                review is not None and review["status"] == "satisfied"
-                and binding(review, RULE_IDENTITY) == review_key
-                and finding["id"] in review.get("links", ())
-                and self.order[finding["id"]] < self.order[link] < self.order[event["id"]]
-                and valid_observation(review, review_requirement, self)
+                event["kind"] == "disposition" and self.current(event)
+                and binding(event, FINDING_BINDING) == binding(finding, FINDING_BINDING)
+                and finding["id"] in event["links"]
+                and self.order[event["id"]] > self.order[finding["id"]]
             ):
-                return True
-        return False
+                yield event
+
+    def corrective_reviews(self, requirement, finding, dispositions, proof_ids):
+        for disposition in dispositions:
+            if proof_ids is not None and disposition["id"] not in proof_ids:
+                continue
+            for link in disposition["links"]:
+                if proof_ids is not None and link not in proof_ids:
+                    continue
+                review = self.events.get(link)
+                if (
+                    review is not None and review["status"] == "satisfied"
+                    and finding["id"] in review.get("links", ())
+                    and self.order[finding["id"]] < self.order[link] < self.order[disposition["id"]]
+                    and valid_observation(review, requirement, self)
+                ):
+                    yield {**review, "disposition_id": disposition["id"]}
 
 
 def valid_observation(event, requirement, history):
@@ -518,6 +507,7 @@ class EvidenceOptions:
     exceptions: list
     adverse: list
     count: int
+    finding: dict | None = None
 
     def groups(self):
         if self.count == 1:
@@ -525,6 +515,34 @@ class EvidenceOptions:
         else:
             yield from select_observations(self.passed, self.count)
         yield from ((event,) for event in self.exceptions)
+
+
+def finding_requirements(applicable, history, proof_ids):
+    unresolved = defaultdict(list)
+    corrections = []
+    for key, requirement in applicable.items():
+        for finding in history.findings(requirement):
+            dispositions = history.dispositions(requirement, finding)
+            if finding["finding_type"] == "classification":
+                role = requirement.obligation.get("disposition_role")
+                if role is not None and any(
+                    event.get("actor_kind") == "human" and "principal" in event
+                    and event.get("role") == role for event in dispositions
+                ):
+                    continue
+            else:
+                policy, revision, obligation, part = key
+                review_id = requirement.obligation.get("correction_review", obligation)
+                reviewer = applicable.get((policy, revision, review_id, part))
+                if reviewer is not None and reviewer.obligation["kind"] == "review":
+                    reviews = list(history.corrective_reviews(reviewer, finding, dispositions, proof_ids))
+                    if reviews:
+                        # Closure uses the review's separation rules at the affected stage.
+                        corrections.append((replace(reviewer, stage=requirement.stage),
+                                            EvidenceOptions(reviews, [], [], 1, finding)))
+                        continue
+            unresolved[key].append(finding)
+    return unresolved, corrections
 
 
 def combined_pairs(snapshot):
@@ -541,7 +559,8 @@ def contradicts(left, left_event, right, right_event, pairs, history, acceptance
         if accepted is not None and earlier.stage in PREDECESSORS["accept"]:
             if proof["id"] not in accepted:
                 return True
-            if proof["kind"] == "exception" and proof["compensation_id"] not in accepted:
+            if any(field in proof and proof[field] not in accepted
+                   for field in ("compensation_id", "disposition_id")):
                 return True
 
     if "exception" in (left_event["kind"], right_event["kind"]):
@@ -549,7 +568,7 @@ def contradicts(left, left_event, right, right_event, pairs, history, acceptance
 
     left_role = left.obligation.get("role")
     right_role = right.obligation.get("role")
-    if left_role and right_role:
+    if left_role and right_role and left.key != right.key:
         requires_separation = (
             left_role in right.obligation.get("distinct_from", ())
             or right_role in left.obligation.get("distinct_from", ())
@@ -615,10 +634,17 @@ def compatible_groups(required, candidates, pairs, history, acceptance_proofs):
 
 def report_selection(required, candidates, reports, snapshot, history, acceptance_proofs):
     pairs = combined_pairs(snapshot)
+    blocked_findings = defaultdict(list)
     while required:
         selected, conflicts = compatible_groups(required, candidates, pairs, history, acceptance_proofs)
         if selected is not None:
+            closures = defaultdict(list)
             for requirement, group, options in zip(required, selected, candidates):
+                if options.finding is not None:
+                    review = group[0]
+                    key = binding(options.finding, RULE_IDENTITY)
+                    closures[key].extend((review["id"], review["disposition_id"]))
+                    continue
                 if group[0]["kind"] == "exception":
                     waiver = group[0]
                     compensation = history.events[waiver["compensation_id"]]
@@ -627,12 +653,30 @@ def report_selection(required, candidates, reports, snapshot, history, acceptanc
                 else:
                     report = requirement.report("satisfied", "satisfied", group)
                 reports[requirement.key] = report
-            return
-        for index in conflicts:
-            requirement = required[index]
-            reports[requirement.key] = requirement.report("open", "invalid_evidence")
+            for key, proof in closures.items():
+                report = reports[key]
+                if report["status"] in {"satisfied", "excepted"}:
+                    report["evidence"] = list(dict.fromkeys((*report["evidence"], *proof)))
+            break
+
+        closure_conflicts = {index for index in conflicts if candidates[index].finding is not None}
+        if closure_conflicts:
+            # Report the finding and check whether the other evidence qualifies on its own.
+            for index in closure_conflicts:
+                finding = candidates[index].finding
+                blocked_findings[binding(finding, RULE_IDENTITY)].append(finding["id"])
+            conflicts = closure_conflicts
+        else:
+            for index in conflicts:
+                requirement = required[index]
+                reports[requirement.key] = requirement.report("open", "invalid_evidence")
         required = [requirement for index, requirement in enumerate(required) if index not in conflicts]
         candidates = [options for index, options in enumerate(candidates) if index not in conflicts]
+
+    for key, findings in blocked_findings.items():
+        report = reports[key]
+        adverse = report["evidence"] if report["status"] == "failed" else []
+        report.update(status="failed", code="failed_evidence", evidence=[*adverse, *findings])
 
 
 def accepted_proofs(snapshot, requirement, event, history):
@@ -667,7 +711,7 @@ def evaluate_rules(snapshot, history, *, acceptance=None, proof_ids=None, action
     action = snapshot["action"] if action is None else action
     stages = (*PREDECESSORS[action], action) if acceptance is None else PREDECESSORS["accept"]
     applicable = {requirement.key: requirement for requirement in requirements_for(snapshot, stages)}
-    findings = {key: list(history.unresolved_findings(r, applicable)) for key, r in applicable.items()}
+    findings, corrections = finding_requirements(applicable, history, proof_ids)
     reports = {}
     required = []
     candidates = []
@@ -717,6 +761,10 @@ def evaluate_rules(snapshot, history, *, acceptance=None, proof_ids=None, action
         requirement, event = acceptance
         required.append(requirement)
         candidates.append(EvidenceOptions([event], [], [], 1))
+
+    for requirement, options in corrections:
+        required.append(requirement)
+        candidates.append(options)
 
     report_selection(required, candidates, reports, snapshot, history, acceptance_proofs)
     return list(reports.values()) if acceptance is not None else [reports[key] for key in applicable]
