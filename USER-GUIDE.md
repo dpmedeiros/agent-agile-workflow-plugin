@@ -1,111 +1,112 @@
 # Agile Workflow user guide
 
-Start with the [README walkthrough](README.md) to choose a workflow, install the plugin, and complete your first task. Use this guide when you need project conventions, policy setup details, or commands for delivery and documentation checks.
+Start with the [README walkthrough](README.md) to choose a workflow and install Agile Workflow. It follows an example team from planning its first report export to deciding whether to accept it. Substitute your own outcome and work item IDs.
 
 ## Installation reference
 
 If you installed Agile Workflow from this repository's old marketplace, remove that copy before installing from the [shared marketplace](https://github.com/dpmedeiros/agent-plugin-marketplace). For local marketplace setup, see the [Codex plugin packaging guide](https://developers.openai.com/plugins/build/plugins) or the [Claude Code marketplace guide](https://code.claude.com/docs/en/plugins/create-marketplace).
 
-## Use it in a project
+<a id="use-it-in-a-project"></a>
 
-Point the agent to the authoritative work records and approval rules in the project's agent guidance. For example, specify where to find the issue tracker and templates, who can approve implementation, and how to update release status.
+## Tell Agile Workflow where your project keeps work
 
-Browse Markdown Stories under `docs/stories/<state>/` when using the default layout. Agile Workflow moves the entire Story directory when it records a state change. To use your own state folders, document their names and when to move a Story in your project's agent guidance. [Default Markdown locations](skills/agile-workflow/references/records.md#default-markdown-locations) · [Story folders by state](skills/agile-workflow/references/records.md#story-folders-by-state)
+A team starting out can keep its plans in the same Git repository as the code. In the default layout, an **Epic** groups Stories around a milestone, a **Story** records an outcome someone can verify and accept, and **Tasks** are the steps needed to deliver that Story.
 
-Use the bundled [Epic template](skills/agile-workflow/assets/templates/epic.md) or [Story template](skills/agile-workflow/assets/templates/story.md) when your project has no format for that record. To use your own template, give the agent its path in the request or record the path in your project's agent or contribution guide. For example, write “For Agile Workflow, use `docs/templates/epic.md` for Epics and `docs/templates/story.md` for Stories.” You can override either template independently.
+| What you’re recording | Default location | Example |
+| --- | --- | --- |
+| Epic | `docs/epics/<epic-id>.md` | `docs/epics/EXP.md` |
+| Story | `docs/stories/<state>/<story-id>/<story-id>.md` | `docs/stories/planning/EXP-1/EXP-1.md` |
+| Tasks | The Tasks section of the Story | Add the export command and verify its output |
 
-Use scripts or tracker commands for routine lookups and updates. When a batch warrants delegation, give a regular subagent the affected records and permitted edits. [Scope and verify delegated work](skills/agile-workflow/references/delivery.md#administrative-work)
+If you already use an issue system, tell Agile Workflow which project, issues and status rules to use. Give it access through your usual tools and name the records the agent should read or edit.
 
-### Example prompts
+**Example prompt** · Use an existing project
 
-- “Use Agile Workflow to split recurring billing into Stories I can accept separately. Show the proposed split before editing the tracker.”
-- “Check whether Story BILL-42 is ready to implement. Report the evidence for each prerequisite.”
-- “Check whether the tests and review for BILL-42 cover the current pull request head. Tell me what I still need before deciding whether to accept it.”
+> Use Agile Workflow to review report exports in our Jira project. Start with EXP-1 and the linked milestone. Use CONTRIBUTING.md for our approval rules. Tell me what is ready and leave the issues as they are.
 
-## Check engineering evidence
+### Save project conventions for future sessions
 
-**The first authorized policy activation enrolls a project.** Installing this plugin or merging a proposal leaves enrollment unchanged. Check the project's protected settings to determine which rules apply.
+Put recurring instructions in the project’s agent guidance, such as `AGENTS.md` if your agent reads it. You can point that file to the contribution guide that already owns the rules. Specify where each type of work record lives, who can approve scope or authorize implementation, and who accepts delivery. When an issue system tracks release status, name where and when to record it.
 
-| Project state | How to proceed |
+For example, a team that keeps Markdown Stories under a custom folder can add these instructions to its project guidance. Replace the file paths and people with your team’s choices.
+
+```markdown
+Use docs/plan/epics/<epic-id>.md for Epics.
+Use docs/plan/stories/<state>/<story-id>/<story-id>.md for Stories.
+Link each Story from its Epic and keep Tasks in the Story.
+Keep the default Agile Workflow state names except use queued for
+ready and shipped for accepted. Move the whole Story directory.
+Move to queued once the maintainer approves the scope, explicitly
+authorizes implementation, and the other start prerequisites are met.
+Move to shipped only when the product owner accepts the delivery.
+Use docs/templates/epic.md and docs/templates/story.md as our templates.
+```
+
+The default Story template can fill in for a template you haven’t chosen. You can override the Epic and Story templates independently. Put the paths in your project guidance for repeated use or give them in a single request.
+
+**Example prompt** · Try a custom layout for one plan
+
+> Read the planning conventions in AGENTS.md. Show where you would put Epic EXP and its first two Stories, and which templates you would use. Check for existing records before proposing IDs. Leave files untouched.
+
+### See where a Markdown Story belongs
+
+| State folder | When the Story belongs there |
 | --- | --- |
-| Confirmed unenrolled | Use the existing workflow. You need no evidence policy, installer or extra records. |
-| Enrolled | Use the active rules even if you skipped local setup. Follow the contributor guide to obtain the approved validator and verified inputs. |
-| Unknown enrollment or missing required source | Hold the affected action. Continue permitted investigation and ask the administrator to restore access through the established recovery procedure. |
+| `planning` | The team is defining or reviewing the scope, or a required decision to start is missing. |
+| `backlog` | The scope owner has deferred the work. |
+| `ready` | The team has selected the Story and met the prerequisites to start. |
+| `in-progress` | Authorized work has started. |
+| `awaiting-acceptance` | The checks passed and the designated owner has seen the results. |
+| `accepted` | The designated owner accepted the delivery against the agreed criteria. |
+| `withdrawn` | The scope owner withdrew the Story and wants to retain its record. |
 
-For example, a design may still cover a retry fix while the latest test run covers only the previous revision. Ask Agile Workflow to check whether you can present the fix. The [action check](skills/agile-workflow/references/approvals.md#check-a-governed-action) identifies the missing result and who can supply it. Design Walkthrough and Independent Implementation can supply native records. Projects can also use their own qualifying procedures.
+When you authorize a move, Agile Workflow moves the whole directory, including review notes and supporting material. It keeps the Story ID and recorded evidence and checks links that used the old location. A project with fixed paths can record the state in the Story itself.
 
-### Run an offline check
+<a id="example-prompts"></a>
 
-The **coordinator** is the project's trusted process for verifying scope, evidence and authority outside the change under review. It supplies a [versioned snapshot](skills/agile-workflow/references/evidence-policy.md#snapshot-fields) for one action. Use the same approved validator locally and in protected continuous integration. Set `scripts` to the absolute path of `skills/agile-workflow/scripts` in that trusted revision. Set `snapshot` to the file supplied by the coordinator.
+## Plan and deliver one change
 
-```sh
-python3 -I "$scripts/evidence_policy.py" check "$snapshot"
-```
+### Turn the outcome into a plan
 
-Inspect the [JSON result](skills/agile-workflow/references/evidence-policy.md#results). An enrolled action requires `eligible` for the exact request. Exit zero also covers `unenrolled`. A `blocked` result identifies missing or failed prerequisites. The command compares the supplied facts offline. It cannot authenticate their source, issue a human decision or execute a release.
+Start with the smallest result a user can verify. In this example, the first Story covers a single report that an authorized user can export and open. Scheduling exports can be considered as a separate outcome.
 
-### Propose a policy
+**Example prompt** · Record an agreed plan
 
-Invoke [Policy Authoring](skills/policy-authoring/SKILL.md) directly or ask Agile Workflow to help. A Story is optional. In Codex, try the following request.
+> Use Agile Workflow to create Epic EXP and Story EXP-1 from the single-report export plan we agreed. Use the default Markdown layout, link the Story from the Epic and write acceptance criteria that cover opening the exported file and handling a user who cannot export it. Leave implementation pending.
 
-```text
-$agile-workflow:policy-authoring Propose independent recovery tests for changes to persistent data. Show which checks would change. Make no edits.
-```
+### Check whether work can start
 
-In Claude Code, use `/agile-workflow:policy-authoring` with the same request. To save a draft, specify a location for a new revision. To submit it, request a review branch and the usual review process. Submission stops at review.
+Ask the agent to read the work record, the project’s approval rules and the linked requirements. A readiness check should tell you what has been decided and name the prerequisites still open.
 
-Select a shared policy alone or add project rules. Review the [effective requirements](skills/agile-workflow/references/evidence-policy.md#resolve-the-obligations) and their sources. For example, adding a corporate security reviewer preserves the required project reviewer. [Exceptions](skills/agile-workflow/references/evidence-policy.md#exceptions) are disabled by default. A verified exception covers only the named additional obligation and authorized actions.
+**Example prompt** · Check what’s missing
 
-### Prepare the local declaration
+> Check whether EXP-1 is ready to implement. Identify the approved scope, the person who can authorize implementation and the checks we plan to run. Tell me what is missing before anyone starts.
 
-The [installer](skills/agile-workflow/scripts/install_evidence.py) records selected capabilities locally. It leaves hooks, host settings and active policy untouched. The project administrator must configure the host separately and verify the actual controls. Keep the approved validator digest and human decision sources outside the proposed change's control. If either script is missing, keep setup pending and have the administrator restore the approved package.
+### Decide whether to accept delivery
 
-Use Python 3 on a system supporting POSIX directory descriptors and hard links. Set `scripts` as above and `project` to the project root. Set `configuration` to the administrator's trusted UTF-8 JSON file outside the project. Use a regular file with a single link. The administrator sets `checkout` to the canonical absolute path of the authorized checkout. Every command compares that directory with the opened project root before planning or writing changes.
+Give the agent the work item, exact revision under review and available test results. You can decide whether to accept delivery once you can see the behavior and any remaining gaps. Authorize implementation, delivery acceptance and release according to your project’s rules.
 
-**Use a project label approved for everyone who can read the manifest.** The installer copies `project`, the format version, the host and the validator digest. For each operation it includes the mechanism and `capability.verified`. The checkout path and each `capability.source` stay in the external readback. Keep credentials out of both files.
+**Example prompt** · Review the exact candidate
 
-The following example illustrates the input for a protected merge. Replace the sample digest with the approved SHA-256 of the exact sibling `evidence_policy.py` bytes. Supply the actual capability reference from a trusted readback of the host settings. The installer checks the declaration and digest. It cannot establish that a `verified` claim is true.
-
-```json
-{
-  "v": 1,
-  "project": "example/library",
-  "checkout": "/srv/projects/library",
-  "host": "github",
-  "validator_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
-  "operations": {
-    "merge": {
-      "mechanism": "repository",
-      "capability": {"source": "merge-control-17", "verified": true}
-    }
-  }
-}
-```
-
-Choose `github`, `gitlab` or `self-hosted`. Select `repository` for `merge`, `release_job` for `publish` or `deployment` for `deploy`. Each operation can instead declare `workflow` where a stop for cooperating clients suffices. Check [deployment eligibility](skills/agile-workflow/references/evidence-policy.md#check-a-transition) separately for the exact environment. Only the deployment system can demonstrate that it refuses an ineligible change.
-
-Follow the [plan, apply, and verify commands](README.md#prepare-the-local-declaration) in the README. Only `apply` can create `engineering/evidence-integration.json`. A repeated plan should show no changes. Refreshing only a capability source leaves the manifest unchanged. After an interruption, verify the actual file and preview again. A conflicting declaration stays in place. Follow the reported remedy with the named owner before retrying.
-
-### Verify protection and activate
-
-1. **Establish authority.** The existing administrator sets the project identity, first approvers and recovery route in [protected settings](skills/agile-workflow/references/evidence-policy.md#enrollment-and-trust). A sole maintainer may confirm their own change where allowed. Record author approval through a human channel the agent cannot use. Delegating work on the same account preserves this requirement.
-2. **Test each endpoint.** In an authorized isolated project, demonstrate a refusal for missing evidence and a successful authorized operation. Verify the destination and test revocation after an earlier pass. Check alternate write paths. A local `verified` result proves only the declaration matches. Withhold activation if required protections remain unverified.
-3. **Approve the selection.** Verify human approval of the exact ordered revisions and dependencies under existing authority before protected merge. Authorize activation separately. A reorder or rollback requires fresh authorization. Keep prior decisions and versions.
-4. **Verify execution.** Confirm acceptance and publication separately unless policy expressly allows one authorized person to grant both and they explicitly do so. Honor required separation. For protected operations, require the [executor](skills/agile-workflow/references/evidence-policy.md#record-and-execute) to enforce current conditions. Verify what actually landed.
-
-When replacing or restoring a validator, compare both versions in isolation on the same read-only inputs without credentials. Include permitted and blocked examples plus pending work. Investigate unexpected changes in either direction before activation. Use prior trust for a separate human administrative decision on the exact replacement. Verify the active revision afterward. Updating the plugin alone cannot change the trusted selection.
+> Compare EXP-1 with this pull request at its current head. Show which acceptance criteria the test results cover and which need a manual check. Keep the decision to accept or merge with me.
 
 ## Walk through a delivery and assess retention
 
-When a Story reaches owner acceptance, Agile Workflow offers [Knowledge Handoff](skills/knowledge-handoff/SKILL.md). To start explicitly in Codex, use `$agile-workflow:knowledge-handoff handoff EXP-3`. In Claude Code, use `/agile-workflow:knowledge-handoff handoff EXP-3`. On either host, use `assessment project` with the same skill to practice what is due across your enrolled Stories and topics, or `assessment EXP-3` to focus on that Story.
+Select **Knowledge Handoff** in Codex with `$` or use `/agile-workflow:knowledge-handoff` in Claude Code. Give it the Story or capability you want to understand and a place to start, such as a pull request or the source that implements it.
 
-If you opt into follow-up on twenty Stories, one private project reminder covers them. A sitting starts with due critical objectives across those Stories and stops at three short questions or about ten minutes, whichever comes first. You can choose a smaller limit or stop earlier. The agent saves your place and carries unfinished work into your next agreed sitting. [Project assessments](skills/knowledge-handoff/references/project-session.md)
+**Example prompt** · Walk through the delivery
 
-For an on-demand refresher, give the agent the name of a capability. In Codex, try `$agile-workflow:knowledge-handoff refresher retry safety`. In Claude Code, try `/agile-workflow:knowledge-handoff refresher how retry safety evolved`. The first request traces current behavior in source and tests. The second follows the changes that produced it. Both work in a project that tracks its changes only in Git.
+> Use Knowledge Handoff to walk me through EXP-1 before I decide whether to accept it. Start with the export action, show where the file is written, and point to the test that checks which users can export.
 
-After the explanation the agent offers an optional follow-up. Say “Check my understanding of retry safety in three days” to agree on what to practice and arrange a private reminder. You can start the same assessment manually on either host with `assessment topic:retry safety`. If the retry mechanism has changed since your last session, the agent shows you the old and new paths before asking you to reason through a new case.
+For a refresher, use `refresher <topic>` with the same skill. Use `assessment EXP-1` to practice what you agreed to learn from a Story or `assessment project` to work through due items across the project. For a free-standing topic, use `assessment topic:<topic>`. Use the exact Story ID or topic name when resuming.
 
-The Story records delivery acceptance and its agreed objectives. A topic you choose can have its own private objectives without any Story. Each contributor keeps a private local assessment record across both hosts. If yours goes missing, you can ask for an explanation of the current implementation or take a fresh assessment immediately. The new score counts only the answers you give in that practice. When private storage is unavailable, you can practice in the current conversation.
+**Example prompt** · Revisit how exports work
+
+> Use Knowledge Handoff to refresh my understanding of who can export reports. Show the current check in the source and walk me through an example where the request is refused.
+
+Follow-up practice is optional. Project reminders cover due topics together when the learner opts in. Assessment records are private to each learner. When reminders or private storage are unavailable, you can still request a manual assessment and practice in the conversation.
+
+### Example walkthrough and follow-up
 
 Suppose EXP-3 delivers retryable report exports.
 
@@ -115,31 +116,31 @@ Suppose EXP-3 delivers retryable report exports.
 4. On May 9 the agent asks how to investigate a retry after the worker restarted. The owner traces the saved request key to the original file and identifies the test that verifies lookup after restart. The score reaches **2/2 (100%)**. The agent records mastery locally. With all enrolled work complete, it confirms the owner's project reminder has closed. A teammate can learn the same Story on their own schedule.
 5. On June 9 a new Story introduces a 30-day expiry for saved exports. Before the owner accepts, the agent shows the test where a late retry returns an expiry error. The normal export objective still applies. The agent offers to revisit just the retry guarantee and assess it with a late-retry scenario. The owner can choose when to practice while deciding on delivery separately.
 
-The status helper uses Python 3.10 or later. If a private reminder is unavailable, the agent saves the due date locally and gives the learner the manual assessment invocation. [Private records and scoring](skills/knowledge-handoff/references/record.md)
-
 ## Check outgoing documentation
 
-For projects without a configured documentation checker, the bundled checker supports a one-off check or an opt-in pre-push hook. Inspect existing hooks first. Install the hook only when the user chooses it.
-
-Run the [checker](skills/agile-workflow/scripts/doc_checker.py) with Python 3.10 or later from your project worktree. Set `checker` to its absolute path in the installed plugin or your plugin checkout.
+Use the bundled checker where your project has no configured documentation checker. It checks relative Markdown links and headings in the candidate. Run it with Python 3.10 or later from your project worktree. Set `checker` to the absolute path of `skills/agile-workflow/scripts/doc_checker.py` in the installed plugin or your plugin checkout.
 
 ```sh
-# Review the staged candidate.
+# Inspect the staged changes.
 python3 "$checker" check
 
-# Inspect the candidate range for an existing remote ref.
+# Inspect the changes from an existing remote ref to the current commit.
 python3 "$checker" status --base origin/main --head HEAD
 python3 "$checker" check --base origin/main --head HEAD
-
-# Opt in to a native pre-push hook.
-python3 "$checker" install
 ```
 
-Use an explicit `--head` for a committed candidate. Omit `--base` to check that commit's whole tree. After opt-in, a terminal Git push from that worktree checks each updated ref. For an existing ref, Git supplies the exact old and new object IDs, including during force updates. A new ref is checked in full.
+Use `--head HEAD` without a base to check the entire committed tree. For moved documents, also check links from documents outside the changed set. If you want a native Git pre-push hook, inspect your existing hooks first. Run `python3 "$checker" install` to opt in. If your project uses an active pre-push hook, a custom hooks path or shared worktree hooks, call the checker from the existing hook or run it directly.
 
-The portable check covers relative inline Markdown links, reference definitions and anchors in changed Markdown files. It recognizes standard headings and explicit anchors. It ignores fenced code, indented code and HTML comments. It reads the candidate instead of following symlinks or entering submodules. This is a local static check, so unchanged documents pointing at a moved target need their own check when you change the layout.
+<a id="check-engineering-evidence"></a>
 
-Installation preserves existing hooks and Git configuration. If the worktree uses an active pre-push hook, a custom hooks path or shared worktree hooks, call the checker from the repository's existing hook or use it directly. The installed hook runs in the worktree selected at setup. It uses a POSIX shell, plus the Python executable and checker path selected at setup. Keep that installation available for future pushes.
+## Set up formal evidence checks
+
+If the project uses an approved policy or needs to adopt one, follow the [engineering evidence policy guide](POLICY-GUIDE.md). It covers checking one pull request, drafting requirements, and installing the local integration.
+
+- <a id="run-an-offline-check"></a>[Run the validator offline](POLICY-GUIDE.md#run-an-offline-check)
+- <a id="propose-a-policy"></a>[Draft a policy for review](POLICY-GUIDE.md#draft-a-policy)
+- <a id="prepare-the-local-declaration"></a>[Prepare the local declaration](POLICY-GUIDE.md#prepare-the-local-declaration)
+- <a id="verify-protection-and-activate"></a>[Verify protection and activate the policy](POLICY-GUIDE.md#verify-protection-and-activate)
 
 ## License and trademarks
 

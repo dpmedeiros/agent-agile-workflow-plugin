@@ -10,6 +10,18 @@ The **coordinator** is the project-selected process that verifies inputs outside
 
 Only confirmed `unenrolled` projects continue under ordinary [approval](approvals.md) and [delivery](delivery.md) procedures without formal evidence checks. Unknown enrollment blocks the affected action. An enrolled project with a missing selected source stays enrolled. Standalone design review, implementation and tests keep their own procedures. Projects can supply qualifying equivalent evidence without using a particular plugin.
 
+## Record the local evidence integration
+
+Obtain the administrator's verified configuration for the canonical checkout path. Use a UTF-8 JSON file outside the checkout, with one hard link. It specifies `v: 1`, `project`, `checkout`, `host`, `validator_sha256` and `operations`. Each operation names its `mechanism` and supplies a `capability` object with `source` and `verified: true`. Use the `install_evidence.py` shipped alongside the approved `evidence_policy.py`. The configuration digest must identify those exact validator bytes.
+
+Use Python 3 on a system with POSIX directory descriptors and hard links. Take `scripts` from the approved plugin, `project` from the authorized checkout and `configuration` from the administrator's readback.
+
+```sh
+python3 -I "$scripts/install_evidence.py" plan --project-root "$project" --configuration "$configuration"
+```
+
+Review the `changes` and `issues` in a `ready` plan. After authorization, run the same command with `apply`, then `verify`, using identical inputs. Expect `applied` and then `verified` for `engineering/evidence-integration.json`. After an interruption or a conflicting declaration, inspect the result and plan again. The administrator configures the host and activates policy through protected procedures. The installer records only the local declaration.
+
 ## Resolve the obligations
 
 A policy can come from one shared source, one project source or an ordered combination. Each immutable revision must identify its approved dependencies, including the classification mapping and source of role assignments. Validate source versions and dependencies. Put lower precedence first. The coordinator may normalize a verified policy into the evaluator format below. A difference in syntax changes neither what applies nor what qualifies.
@@ -149,6 +161,8 @@ Use display identifiers approved for this output audience. Keep native locators 
 ## Exceptions
 
 The `excepted` row cites the exact compensating observation used by its exception. The compensating activity can independently select another qualifying observation. Include both IDs in the presentation when they differ. A different passing result cannot replace the proof linked by the exception.
+
+To close a technical finding, the corrective review must meet the designated review obligation's separation rules alongside the other evidence the evaluator selects. The affected row cites the selected corrective review and disposition. When that row is a prerequisite for acceptance, include both IDs in the presentation the owner accepts.
 
 An exception covers only an explicitly waivable additional `evidence` or `review` obligation. Verification minima, authority, authentication and mandatory protections remain in force. The obligation's optional `exception` object has `role`, `actions`, `max_hours` and `compensation`. The actions list specifies which requested table actions can use it. `max_hours` is a positive integer. `compensation` names an activity that resolves to exactly one other obligation of kind `evidence` or `protection` in the same policy revision. Unknown or ambiguous references make the snapshot invalid. The default for obligations without the object is no exception.
 
