@@ -58,4 +58,4 @@ For a claim about the default branch, verify the current remote tip. With stacke
 
 ## Before a documentation push
 
-Use the project’s configured documentation checks. If the project lacks a checker, see [optional documentation checker setup](../../../README.md#check-outgoing-documentation).
+Use the project’s configured documentation checks. If none are configured, run the bundled `scripts/doc_checker.py` with Python 3.10 or later from the project worktree. Use `check` for staged edits or `check --base <base> --head <candidate>` for a committed range. Check links from other documents when moving targets. Run the check directly or through the existing hook. Install the bundled hook only when the user opts in and the worktree has no conflicting hook configuration.
