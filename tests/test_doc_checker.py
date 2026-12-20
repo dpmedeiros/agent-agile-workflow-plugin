@@ -85,6 +85,105 @@ class DocumentationCheckerTests(unittest.TestCase):
         self.assertCountEqual(['docs/guide.md', 'docs/setup.md'], report['changed_paths'])
         self.assertIn('first-step', json.dumps(report['diagnostics']))
 
+    def test_staged_deletion_checks_incoming_links_even_if_the_target_exists_in_the_worktree(self):
+        self.write('docs/guide.md', '# Guide\n\n[Setup](setup.md)\n')
+        self.write('docs/setup.md', '# Setup\n')
+        self.git('add', 'docs')
+        self.git('commit', '--quiet', '-m', 'Link to setup')
+
+        self.git('rm', 'docs/setup.md')
+        self.write('docs/setup.md', '# Setup\n')
+
+        result = self.run_checker('check')
+
+        self.assertEqual(1, result.returncode, result.stderr or result.stdout)
+        report = json.loads(result.stdout)
+        self.assertEqual('fail', report['status'])
+        self.assertEqual(['docs/setup.md'], report['changed_paths'])
+        self.assertEqual(
+            ["docs/guide.md:3: missing local link target 'setup.md'"],
+            report['diagnostics'],
+        )
+
+    def test_moved_document_breaks_unchanged_file_and_directory_links_until_repaired(self):
+        self.write('docs/guide.md', '# Guide\n\n[Setup](legacy/setup.md#first-step)\n'
+                   '[Legacy guides](legacy/)\n[Reference index](reference/)\n')
+        self.write('docs/legacy/setup.md', '# First step\n')
+        self.write('docs/reference/index.md', '# Reference\n')
+        self.git('add', 'docs')
+        self.git('commit', '--quiet', '-m', 'Link to setup')
+        base = self.git('rev-parse', 'HEAD').stdout.strip()
+
+        self.git('mv', 'docs/legacy/setup.md', 'docs/reference/setup.md')
+        self.git('commit', '--quiet', '-m', 'Move setup to reference')
+        self.write('docs/guide.md', '# Guide\n\n[Setup](reference/setup.md#first-step)\n'
+                   '[Reference index](reference/)\n')
+        broken = self.run_checker('check', '--base', base, '--head', 'HEAD')
+
+        self.git('add', 'docs/guide.md')
+        self.git('commit', '--quiet', '-m', 'Repair incoming setup links')
+        repaired = self.run_checker('check', '--base', base, '--head', 'HEAD')
+
+        self.assertEqual(1, broken.returncode, broken.stderr or broken.stdout)
+        report = json.loads(broken.stdout)
+        self.assertEqual('fail', report['status'])
+        self.assertCountEqual(['docs/legacy/setup.md', 'docs/reference/setup.md'], report['changed_paths'])
+        self.assertEqual(
+            ["docs/guide.md:3: missing local link target 'legacy/setup.md#first-step'",
+             "docs/guide.md:4: missing local link target 'legacy/'"],
+            report['diagnostics'],
+        )
+        self.assertEqual(0, repaired.returncode, repaired.stderr or repaired.stdout)
+        self.assertEqual('pass', json.loads(repaired.stdout)['status'])
+
+    def test_deleting_last_non_markdown_asset_breaks_an_unchanged_directory_link(self):
+        self.write('docs/guide.md', '# Guide\n\n[Assets](assets/)\n')
+        self.write('docs/assets/example.json', '{}\n')
+        self.git('add', 'docs')
+        self.git('commit', '--quiet', '-m', 'Link to documentation assets')
+        base = self.git('rev-parse', 'HEAD').stdout.strip()
+        valid = self.run_checker('check', '--head', base)
+        self.assertEqual(0, valid.returncode, valid.stderr or valid.stdout)
+        self.assertEqual('pass', json.loads(valid.stdout)['status'])
+
+        self.git('rm', 'docs/assets/example.json')
+        self.git('commit', '--quiet', '-m', 'Remove the last documentation asset')
+        broken = self.run_checker('check', '--base', base, '--head', 'HEAD')
+
+        self.assertEqual(1, broken.returncode, broken.stderr or broken.stdout)
+        report = json.loads(broken.stdout)
+        self.assertEqual('fail', report['status'])
+        self.assertEqual(['docs/assets/example.json'], report['changed_paths'])
+        self.assertEqual(["docs/guide.md:3: missing local link target 'assets/'"], report['diagnostics'])
+
+    def test_staged_anchor_change_reports_new_break_without_reporting_existing_link_debt(self):
+        self.write('docs/guide.md', '# Guide\n\n[Setup](setup.md#first-step)\n'
+                   '[Stable](setup.md#stable)\n[Old gap](setup.md#never-existed)\n'
+                   '[Unrelated gap](missing.md)\n')
+        self.write('docs/setup.md', '# First step\n\n# Stable\n')
+        self.git('add', 'docs')
+        self.git('commit', '--quiet', '-m', 'Link to setup headings')
+
+        self.write('docs/setup.md', '# Getting started\n\n# Stable\n')
+        self.git('add', 'docs/setup.md')
+        self.write('docs/setup.md', '# First step\n\n# Stable\n')
+        broken = self.run_checker('check')
+
+        self.write('docs/setup.md', '# First step\n\n# Stable\n\n# Advanced\n')
+        self.git('add', 'docs/setup.md')
+        repaired = self.run_checker('check')
+
+        self.assertEqual(1, broken.returncode, broken.stderr or broken.stdout)
+        report = json.loads(broken.stdout)
+        self.assertEqual('fail', report['status'])
+        self.assertEqual(['docs/setup.md'], report['changed_paths'])
+        self.assertEqual(
+            ["docs/guide.md:3: missing Markdown anchor in 'setup.md#first-step'"],
+            report['diagnostics'],
+        )
+        self.assertEqual(0, repaired.returncode, repaired.stderr or repaired.stdout)
+        self.assertEqual('pass', json.loads(repaired.stdout)['status'])
+
     def test_given_live_relative_links_and_fenced_examples_when_checked_then_the_document_passes(self):
         # Given a document with a live anchor and a fenced Markdown example.
         self.write('docs/setup steps.md', '# First step\n')
