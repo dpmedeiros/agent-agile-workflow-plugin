@@ -4,19 +4,15 @@ Use the project's review and approval rules for the work item.
 
 ## Find governing sources
 
-Read the work item's current scope, dependencies, and recorded approvals. Follow its allocated requirements, acceptance criteria, and exact design sections. Trace shared rules and interface contracts that the proposed behavior consumes, including required failure, recovery, and user guidance. Prepare any missing governing material within the authorized review scope. Use only applicable requirements and prerequisites to define what needs review.
+Identify the work item's scope and dependencies, then read the requirements, design sections, acceptance criteria and approval records that govern it. Follow shared contracts through the affected consumers, including required failure behavior, recovery and user guidance. Fill gaps within the authorized review scope.
 
 ## Review current scope
 
-Use the maintainer's chosen review format and complete the project's required review steps. For a required independent review, follow the [independent review procedure](delivery.md#required-independent-review). Identify the behavior awaiting review in the [governing sources](#find-governing-sources) and [check acceptance coverage](records.md#check-acceptance-coverage). Resolve details that the governing requirements already settle. Cite the source, verify the effects, and apply the normal review and verification steps.
-
-Ask the maintainer to decide open choices affecting scope, policy, ownership, security, data effects, compatibility, cost, complexity, or acceptance. Include your recommendation and its consequences. Resolve material findings and bring the governing documents up to date at the project's authorized checkpoints before requesting approval.
+Use the maintainer's review format, the [acceptance criteria](records.md#check-acceptance-coverage) and any required [independent review](delivery.md#required-independent-review). Answer questions already settled by the governing sources and verify their effects. Ask the maintainer to decide open choices that affect the work. Give a recommendation and its consequences. Resolve material findings and reconcile the governing documents at authorized checkpoints before requesting approval.
 
 ## Check existing approval
 
-Before relying on approval or changing a governing requirement or design, compare the current work item and its supporting sources with the scope the approver actually reviewed. If the reviewed scope cannot be established, review that scope again before relying on approval.
-
-When a substantive change affects reviewed behavior or acceptance, trace the consumers of each changed rule. Apply the project's invalidation procedure to affected approvals as soon as the scope changes. If the project has no invalidation procedure, [mark each affected approval pending](#record-approval) until that scope is explicitly approved again. Preserve approval and authorization for independently unchanged scope. Use the project's rules for editorial changes and unrelated additions. When invalidation changes the Story's state, [record and reconcile the change](records.md#record-and-reconcile-changes). For a read-only check, report affected scope and the required approval updates.
+Before relying on approval or changing governing requirements or design, compare the current scope and evidence with what the approver reviewed. If you cannot establish the approved scope, recheck it before relying on the approval. Trace a material change to its affected consumers. Reopen approval for affected behavior immediately under the project's procedure, or [mark it pending](#record-approval) until explicitly approved again. Preserve decisions for independently unchanged scope. Reconcile a changed Story state through the [work-record procedure](records.md#record-and-reconcile-changes). For read-only work, report what needs updating.
 
 ## Record approval
 
@@ -32,6 +28,6 @@ After recording approval or implementation authorization, [reconcile the Story's
 
 Before making or assigning implementation changes, identify the governing work record. For a standalone bug or security fix, use the report or finding as the work record and confirm the expected behavior. Apply the project's review process to the actual change. Verify the required [current-scope approvals](#check-existing-approval), satisfied prerequisites, a feasible implementation and verification approach, and authorization for the proposed action.
 
-When the project allows provisional work, require explicit authorization for a bounded scope. Record the permitted changes, any environment and data limits, the planned checks, and where to pause for another review or authorization. Keep formal approval pending and reconcile the provisional result with the reviewed scope before presenting it for acceptance. For example, if a maintainer authorizes testing an isolated fix against disposable data and it turns out to require a migration, pause before expanding the work. Reassess its review requirements and check readiness for the expanded scope before proceeding.
+When the project allows provisional work, record its explicit authorization, scope, environment and data limits, checks and stopping point. Pause and reassess review and authorization before expanding that scope. Keep formal approval pending and reconcile the provisional result with reviewed scope before presenting it for acceptance.
 
 Apply the project's review requirements to consequential design or implementation decisions. Track design approval, implementation authorization, delivery acceptance, and publication or merge authority separately. One message can grant design approval and implementation authorization when it explicitly grants each. Follow any project rule requiring separate sign-offs. If readiness is incomplete, report the specific prerequisite or decision needed.
