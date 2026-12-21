@@ -28,7 +28,7 @@ When a scoped booking already exists, verify its exact project, learner, scope a
 
 Use the latest canonical agenda for the verified learner and project. Each scope update command prints a complete proposal. Keep the path and output private. When comparing independent proposals, start each one from the same original agenda and retain its appointment.
 
-For a plan-only request, explain the preview and the safeguards for any later authorized save. Leave the records and reminder service untouched while planning.
+For a plan-only request, distinguish preview, saving and reminder changes. Say which private records you would verify before a preview or a later authorized save. When the plan concerns an existing appointment, say that changing it requires verified agreement and booking evidence from the service. Leave records and reminders untouched while planning.
 
 Let one learner-facing session handle scheduling writes. Before each authorized update, reread the canonical agenda and the affected private scope record. If the agenda has changed since the preview, rerun the helper against the latest copy. Reconcile the scope record, save both records with the store's normal atomic writes, then read them back to verify they agree. For a private store with different paths or without Python, apply the same scope changes directly to the latest records.
 
