@@ -50,6 +50,7 @@ class Candidate(NamedTuple):
     paths: list[str]
     delta: bytes
     staged_head: str | None = None
+    base: str | None = None
 
 
 class LinkIndex(NamedTuple):
@@ -224,13 +225,14 @@ def _captured_index(root: Path):
 
 def _capture_index(root: Path, base_sha: str | None, include_delta: bool) -> Candidate:
     implicit_head = _head_commit(root) if base_sha is None else None
-    comparison = [base_sha or implicit_head or _empty_tree(root)]
+    base = base_sha or implicit_head
+    comparison = [base or _empty_tree(root)]
     with _captured_index(root) as environment:
         entries = _entries(root, "ls-files", "--stage", "-z", environment=environment)
         paths = _names(_diff(root, comparison, "--cached", "--name-only", "-z", environment=environment))
         delta = (_diff(root, comparison, "--cached", "--binary", environment=environment)
                  if include_delta and paths else b"")
-    return Candidate(entries, paths, delta, implicit_head)
+    return Candidate(entries, paths, delta, implicit_head, base)
 
 
 def _capture_tree(root: Path, base_sha: str | None, head_sha: str, include_delta: bool) -> Candidate:
@@ -238,7 +240,7 @@ def _capture_tree(root: Path, base_sha: str | None, head_sha: str, include_delta
     paths = (_names(_diff(root, [base_sha, head_sha], "--name-only", "-z")) if base_sha
              else sorted(entry["path"] for entry in entries if _relevant(entry["path"])))
     delta = (_diff(root, [base_sha or _empty_tree(root), head_sha], "--binary") if include_delta and paths else b"")
-    return Candidate(entries, paths, delta)
+    return Candidate(entries, paths, delta, base=base_sha)
 
 
 def capture_candidate(root: Path, base_sha: str | None = None, head_sha: str | None = None,
@@ -475,8 +477,13 @@ def _blob_text(root: Path, entry: dict) -> str:
     return git(root, "cat-file", "blob", entry["oid"]).decode("utf-8", errors="replace")
 
 
-def _link_problem(root: Path, source: str, raw: str, index: LinkIndex) -> str | None:
-    target = _local_destination(raw, source)
+def _link_anchors(root: Path, path: str, index: LinkIndex) -> set[str]:
+    if path not in index.anchors:
+        index.anchors[path] = _anchors(_blob_text(root, index.entries[path]))
+    return index.anchors[path]
+
+
+def _link_problem(root: Path, raw: str, target: tuple[str, str] | None, index: LinkIndex) -> str | None:
     if target is None:
         return None
     path, fragment = target
@@ -487,16 +494,14 @@ def _link_problem(root: Path, source: str, raw: str, index: LinkIndex) -> str | 
         return None if path in index.directories else f"missing local link target {raw!r}"
     if not fragment or PurePosixPath(path).suffix.lower() not in MARKDOWN_SUFFIXES:
         return None
-    if path not in index.anchors:
-        index.anchors[path] = _anchors(_blob_text(root, entry))
-    if fragment not in index.anchors[path]:
+    if fragment not in _link_anchors(root, path, index):
         return f"missing Markdown anchor in {raw!r}"
     return None
 
 
 def _markdown_findings(root: Path, source: str, index: LinkIndex):
     for number, raw in _destinations(_blob_text(root, index.entries[source])):
-        problem = _link_problem(root, source, raw, index)
+        problem = _link_problem(root, raw, _local_destination(raw, source), index)
         if problem:
             yield f"{source}:{number}: {problem}"
 
@@ -506,16 +511,48 @@ def _checkable_paths(paths: list[str], entries: dict[str, dict]) -> list[str]:
             and PurePosixPath(path).suffix.lower() in MARKDOWN_SUFFIXES]
 
 
-def _review_links(root: Path, candidate: Candidate) -> dict:
-    entries = {entry["path"]: entry for entry in candidate.entries if entry["stage"] == 0}
+def _link_index(snapshot: list[dict]) -> LinkIndex:
+    entries = {entry["path"]: entry for entry in snapshot if entry["stage"] == 0}
     opaque = {path for path, entry in entries.items() if entry["mode"] not in REGULAR_MODES}
-    markdown = _checkable_paths(candidate.paths, entries)
-    if not markdown:
+    directories = {parent.as_posix() for path in entries for parent in PurePosixPath(path).parents}
+    return LinkIndex(entries, directories, opaque, {})
+
+
+def _changed_link_targets(root: Path, paths: list[str], previous: LinkIndex, index: LinkIndex) -> set[str]:
+    targets = previous.directories - index.directories
+    for path in _checkable_paths(paths, previous.entries):
+        if path not in index.entries or (
+            path not in index.opaque and _link_anchors(root, path, previous) - _link_anchors(root, path, index)
+        ):
+            targets.add(path)
+    return targets
+
+
+def _incoming_findings(root: Path, source: str, targets: set[str], previous: LinkIndex, index: LinkIndex):
+    for number, raw in _destinations(_blob_text(root, index.entries[source])):
+        target = _local_destination(raw, source)
+        if target is None or target[0] not in targets:
+            continue
+        problem = _link_problem(root, raw, target, index)
+        if problem and _link_problem(root, raw, target, previous) is None:
+            yield f"{source}:{number}: {problem}"
+
+
+def _review_links(root: Path, candidate: Candidate) -> dict:
+    index = _link_index(candidate.entries)
+    markdown = _checkable_paths(candidate.paths, index.entries)
+    previous = _link_index(_entries(root, "ls-tree", "-r", "-z", candidate.base)) if candidate.base else None
+    targets = _changed_link_targets(root, candidate.paths, previous, index) if previous is not None else set()
+    if not markdown and not targets:
         return {"status": "skipped", "diagnostics": ["No remaining changed Markdown files to check."],
                 "review": None}
-    directories = {parent.as_posix() for path in entries for parent in PurePosixPath(path).parents}
-    index = LinkIndex(entries, directories, opaque, {})
     findings = [finding for source in markdown for finding in _markdown_findings(root, source, index)]
+    if targets and previous is not None:
+        other_paths = sorted(index.entries.keys() - set(markdown))
+        unchanged = [path for path in _checkable_paths(other_paths, index.entries)
+                     if path in previous.entries and index.entries[path]["oid"] == previous.entries[path]["oid"]]
+        for source in unchanged:
+            findings.extend(_incoming_findings(root, source, targets, previous, index))
     return {"status": "fail" if findings else "pass", "diagnostics": findings, "review": None}
 
 

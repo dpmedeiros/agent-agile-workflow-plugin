@@ -87,7 +87,9 @@ python3 "$checker" install
 
 Use an explicit `--head` for a committed candidate. Omit `--base` to check that commit's whole tree. After opt-in, a terminal Git push from that worktree checks each updated ref. For an existing ref, Git supplies the exact old and new object IDs, including during force updates. A new ref is checked in full.
 
-The portable check covers relative inline Markdown links, reference definitions and anchors in changed Markdown files. It recognizes standard headings and explicit anchors. It ignores fenced code, indented code and HTML comments. It reads the candidate instead of following symlinks or entering submodules. This is a local static check, so unchanged documents pointing at a moved target need their own check when you change the layout.
+The portable check covers relative inline Markdown links, reference definitions and anchors in changed Markdown files. In comparisons that include a documentation or agent-guidance change, it also checks unchanged Markdown for newly broken links to removed directories, moved or deleted Markdown files, and removed anchors. The trigger covers paths under `docs/` or `.agents/` and files with `.md`, `.markdown`, `.rst`, `.txt` or `.adoc` extensions. Asset-only comparisons trigger the check when they include a path in that scope.
+
+The checker recognizes standard headings and explicit anchors. It ignores fenced code, indented code and HTML comments. It reads the candidate instead of following symlinks or entering submodules.
 
 Installation preserves existing hooks and Git configuration. If the worktree uses an active pre-push hook, a custom hooks path or shared worktree hooks, call the checker from the repository's existing hook or use it directly. The installed hook runs in the worktree selected at setup. It uses a POSIX shell, plus the Python executable and checker path selected at setup. Keep that installation available for future pushes.
 
