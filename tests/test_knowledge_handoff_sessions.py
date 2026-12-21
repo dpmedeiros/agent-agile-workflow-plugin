@@ -114,6 +114,14 @@ class ProjectSessionTests(unittest.TestCase):
         self.assertEqual(original, self.report(SESSION, agenda, '--remove', 'missing'))
         self.assertEqual(before, tree_contents(self.user_data))
 
+    def test_removing_the_last_scope_proposes_an_empty_agenda_with_its_booking(self):
+        agenda = self.save_agenda(['STOR-1'], BOOKING)
+        original = json.loads(agenda.read_text(encoding='utf-8'))
+        before = tree_contents(self.user_data)
+
+        self.assertEqual({**original, 'scopes': []}, self.report(SESSION, agenda, '--remove', 'STOR-1'))
+        self.assertEqual(before, tree_contents(self.user_data))
+
     def test_rotation_preserves_order_within_both_groups_and_rejects_unknown_scopes(self):
         agenda = self.save_agenda(['STOR-9', 'STOR-8', 'STOR-2', 'STOR-1', 'topic:cache lookup'], BOOKING)
         original = json.loads(agenda.read_text(encoding='utf-8'))
@@ -174,6 +182,22 @@ class ProjectSessionTests(unittest.TestCase):
                     self.assertEqual('', result.stdout)
         self.assertEqual(before, tree_contents(self.user_data))
 
+    def test_agenda_edit_rejects_a_hard_link_at_a_different_path(self):
+        agenda = self.save_agenda(['STOR-1'], BOOKING)
+        alternate = agenda.with_name('hard-link-agenda.json')
+        try:
+            os.link(agenda, alternate)
+        except (AttributeError, OSError) as error:
+            self.skipTest(f'Hard links unavailable in the fixture directory: {error}')
+        self.assertTrue(agenda.samefile(alternate))
+        self.assertNotEqual(agenda, alternate.resolve())
+        before = tree_contents(self.user_data)
+
+        result = self.assert_rejected(SESSION, alternate, '--enroll', 'STOR-2', diagnostic='path|identity|owner')
+        self.assertEqual('', result.stdout)
+        self.assertTrue(agenda.samefile(alternate))
+        self.assertEqual(before, tree_contents(self.user_data))
+
     def test_agenda_edit_checks_the_identity_of_the_path_it_reads(self):
         agenda = self.save_agenda(['STOR-1'], BOOKING)
         original = json.loads(agenda.read_text(encoding='utf-8'))
@@ -216,6 +240,47 @@ class ProjectSessionTests(unittest.TestCase):
         self.assertEqual('', stdout.getvalue())
         self.assertRegex(stderr.getvalue().lower(), 'path|identity|owner')
         self.assertEqual(before, tree_contents(self.user_data))
+
+    def test_agenda_edit_rejects_a_canonical_entry_replaced_after_opening(self):
+        agenda = self.save_agenda(['STOR-1'], BOOKING)
+        original = json.loads(agenda.read_text(encoding='utf-8'))
+        replacement = agenda.with_name('replacement-agenda.json')
+        save_record(replacement, {**original, 'scopes': ['STOR-2']})
+        replaced_contents = tree_contents(self.user_data)
+        replaced_contents[agenda.relative_to(self.user_data)] = replaced_contents.pop(
+            replacement.relative_to(self.user_data),
+        )
+        self.assertFalse(agenda.samefile(replacement))
+        original_open = Path.open
+
+        def open_fixture(path, *args, **kwargs):
+            source = original_open(path, *args, **kwargs)
+            if path == agenda and replacement.exists():
+                try:
+                    replacement.replace(agenda)
+                except OSError as error:
+                    source.close()
+                    self.skipTest(f'Cannot replace an open file in the fixture directory: {error}')
+            return source
+
+        stdout = StringIO()
+        stderr = StringIO()
+        with (
+            patch.dict(os.environ, self.env),
+            patch.object(sys, 'path', [str(SESSION.parent), *sys.path]),
+            patch.object(sys, 'dont_write_bytecode', True),
+            patch.object(sys, 'argv', [str(SESSION), str(agenda), '--enroll', 'STOR-3']),
+            patch.object(Path, 'open', open_fixture),
+            redirect_stdout(stdout),
+            redirect_stderr(stderr),
+        ):
+            session = load_script(SESSION)
+            with self.assertRaises(SystemExit) as exit_status:
+                session.main()
+        self.assertNotEqual(0, exit_status.exception.code)
+        self.assertEqual('', stdout.getvalue())
+        self.assertRegex(stderr.getvalue().lower(), 'identity|changed')
+        self.assertEqual(replaced_contents, tree_contents(self.user_data))
 
     def test_twenty_enrolled_scopes_select_due_critical_work_across_scopes_within_the_requested_limit(self):
         scopes = [f'STOR-{number:02}' for number in range(1, 21)]
