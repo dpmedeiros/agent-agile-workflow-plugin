@@ -1,5 +1,7 @@
 """Exercise the private project assessment agenda and the scope records it selects."""
 
+from contextlib import redirect_stderr, redirect_stdout
+from io import StringIO
 import json
 import os
 from pathlib import Path
@@ -143,6 +145,12 @@ class ProjectSessionTests(unittest.TestCase):
                 self.assertEqual('', result.stdout)
         self.assertEqual(before, tree_contents(self.user_data))
 
+    def test_agenda_edit_rejects_path_discovery(self):
+        result = self.assert_rejected(SESSION, '--path', 'little-store', 'ari', '--enroll', 'STOR-1',
+                                      diagnostic='cannot|incompatible|mutually exclusive|not allowed')
+        self.assertEqual('', result.stdout)
+        self.assertFalse(self.user_data.exists())
+
     def test_each_agenda_edit_accepts_an_alias_and_rejects_other_private_owner_paths(self):
         agenda = self.save_agenda(['STOR-1', 'STOR-2'], None)
         original = json.loads(agenda.read_text(encoding='utf-8'))
@@ -164,6 +172,49 @@ class ProjectSessionTests(unittest.TestCase):
                 for path in (wrong_project, wrong_learner):
                     result = self.assert_rejected(SESSION, path, option, scope, diagnostic='path|identity|owner')
                     self.assertEqual('', result.stdout)
+        self.assertEqual(before, tree_contents(self.user_data))
+
+    def test_agenda_edit_checks_the_identity_of_the_path_it_reads(self):
+        agenda = self.save_agenda(['STOR-1'], BOOKING)
+        original = json.loads(agenda.read_text(encoding='utf-8'))
+        copy = agenda.with_name('other-agenda.json')
+        save_record(copy, {**original, 'scopes': ['STOR-2']})
+        alias = agenda.with_name('mock-agenda-alias.json')
+        before = tree_contents(self.user_data)
+        original_open = Path.open
+        original_resolve = Path.resolve
+        alias_opened = False
+
+        def open_fixture(path, *args, **kwargs):
+            nonlocal alias_opened
+            if path == alias:
+                alias_opened = True
+                path = copy
+            return original_open(path, *args, **kwargs)
+
+        def resolve_fixture(path, *args, **kwargs):
+            if path == alias:
+                return agenda if alias_opened else copy
+            return original_resolve(path, *args, **kwargs)
+
+        stdout = StringIO()
+        stderr = StringIO()
+        with (
+            patch.dict(os.environ, self.env),
+            patch.object(sys, 'path', [str(SESSION.parent), *sys.path]),
+            patch.object(sys, 'dont_write_bytecode', True),
+            patch.object(sys, 'argv', [str(SESSION), str(alias), '--enroll', 'STOR-3']),
+            patch.object(Path, 'open', open_fixture),
+            patch.object(Path, 'resolve', resolve_fixture),
+            redirect_stdout(stdout),
+            redirect_stderr(stderr),
+        ):
+            session = load_script(SESSION)
+            with self.assertRaises(SystemExit) as exit_status:
+                session.main()
+        self.assertNotEqual(0, exit_status.exception.code)
+        self.assertEqual('', stdout.getvalue())
+        self.assertRegex(stderr.getvalue().lower(), 'path|identity|owner')
         self.assertEqual(before, tree_contents(self.user_data))
 
     def test_twenty_enrolled_scopes_select_due_critical_work_across_scopes_within_the_requested_limit(self):

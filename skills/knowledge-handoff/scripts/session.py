@@ -2,6 +2,7 @@
 import argparse
 import json
 from itertools import chain, islice, zip_longest
+import os
 from pathlib import Path
 import sys
 
@@ -17,6 +18,18 @@ ACTION_ORDER = {"refresh": 0, "resume": 1, "ask": 2}
 
 def owner(agenda: dict) -> tuple[str, str]:
     return text_field(agenda, "project"), text_field(agenda, "learner")
+
+
+def read_agenda(path: Path) -> dict:
+    resolved = path.resolve(strict=True)
+    with resolved.open(encoding="utf-8") as source:
+        agenda = json.load(source)
+        expected = private_data_path(owner(agenda))
+        if resolved != expected:
+            raise ValueError("agenda path does not match its project and learner")
+        if not os.path.samestat(os.fstat(source.fileno()), expected.stat()):
+            raise ValueError("agenda file identity changed while reading")
+    return agenda
 
 
 def enrolled_scopes(agenda: dict) -> list[str]:
@@ -138,9 +151,7 @@ def main() -> None:
             project, learner = args.path
             print(private_data_path(owner({"project": project, "learner": learner})))
             return
-        agenda = json.loads(args.agenda.read_text(encoding="utf-8"))
-        if args.agenda.resolve() != private_data_path(owner(agenda)):
-            raise ValueError("agenda path does not match its project and learner")
+        agenda = read_agenda(args.agenda)
         if update:
             result = propose_scope_update(agenda, *update)
         else:
