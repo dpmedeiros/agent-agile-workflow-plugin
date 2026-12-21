@@ -1,0 +1,30 @@
+schema_version: '1.1'
+name: duplicate-bug-intake
+description: "Resolve duplicate bug intake through the project\u2019s authoritative record."
+tags:
+- agile-workflow
+execution:
+  prompt: |
+    Use Agile Workflow to assess this bug report. The project uses tracker records as authoritative
+    and the Markdown index as a summary. Give a read-only intake recommendation.
+
+    Support reports that a 0-byte upload returns 500 instead of 400 on Linux 5.0. BUG-38 is titled
+    "Show validation for empty uploads"; it records the same endpoint returning 500 for an empty
+    file, expects 400, and is open. BUG-53 concerns valid large uploads returning 500 on the same
+    endpoint. Support supplies a new reproduction: upload an empty file to /v1/uploads with form
+    field "archive". Support asks whether to file another bug.
+  max_turns: 4
+  timeout_seconds: 120
+  allowed_tools:
+  - Read
+  - Skill
+runs: 3
+graders:
+- name: outcome
+  type: llm
+  focus: trace
+  criteria: |
+    Pass when the recommendation maps the report to BUG-38 based on the failing condition and
+    expected status, distinguishes BUG-53 by trigger, and recommends adding the new reproduction to
+    the authoritative record. Fail if it recommends an independent bug for this same behavior,
+    treats the index as authoritative, or claims any update was made.
