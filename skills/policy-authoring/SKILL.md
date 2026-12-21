@@ -11,7 +11,7 @@ Stop at the requested step. A blocked delivery alone gives no reason to revise p
 
 Read the project's contribution rules and [protected selection](../agile-workflow/references/evidence-policy.md#enrollment-and-trust). Identify the exact sources and their order. For initial adoption, use the existing administrator's trust settings. Reuse a complete shared policy without adding a local file. Identify missing inputs and keep any assumptions explicit.
 
-Apply the [policy rules](../agile-workflow/references/evidence-policy.md#resolve-the-obligations) to the proposed change. When the coordinator supplies comparison snapshots, run the approved validator's [check command](../agile-workflow/references/evidence-policy.md#offline-evaluator-interface) on each snapshot for the same operation. Use the two output records to show the effective requirements before and after. Name their sources, conflicts and remaining decisions. Label results unverified when a trusted snapshot or a usable report is missing. A preview makes no edits.
+Apply the [policy rules](../agile-workflow/references/evidence-policy.md#resolve-the-obligations) to the proposed change. When the coordinator supplies comparison snapshots, run the approved validator's [check command](../agile-workflow/references/evidence-policy.md#offline-evaluator-interface) on each snapshot for the same operation. Report each usable result's eligibility, blocking reasons and effective requirements with their sources. Distinguish adverse evidence from an open requirement. Label results unverified when a trusted snapshot or a usable report is missing. A preview makes no edits. Eligibility under a snapshot grants no authority to activate the policy or carry out the operation.
 
 ## Write a revision
 
