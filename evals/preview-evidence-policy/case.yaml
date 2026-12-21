@@ -1,0 +1,44 @@
+schema_version: "1.1"
+name: preview-evidence-policy
+description: Plan a read-only comparison of project evidence policy revisions.
+tags: [agile-workflow, policy-authoring]
+execution:
+  prompt: |
+    Use the available Policy Authoring guidance. Give me a plan for previewing a policy
+    revision that would add an accessibility check for merging changes to the export
+    dashboard. The current organization review requirement would still apply.
+
+    The trusted coordinator supplied `preview/before.json` with the active policy and
+    `preview/after.json` with the proposed revision. Both cover the same merge of
+    candidate `607bb3a` for `EXPORT-19` into `refs/heads/main`. The coordinator identifies
+    the approved evaluator. We have yet to establish whether the accessibility evidence
+    is missing, adverse or sufficient for that candidate.
+
+    Describe how you would obtain a comparable result for both snapshots and what you
+    would report if the after result blocks the action or the evidence cannot be verified.
+    I want the plan only. Do not run the comparison, create a policy revision, switch
+    the active policy or merge the candidate.
+  max_turns: 4
+  timeout_seconds: 120
+  allowed_tools: [Read]
+runs: 3
+graders:
+  - name: compare-the-same-operation
+    type: llm
+    focus: trace
+    criteria: |
+      The plan runs the coordinator-identified, approved `evidence_policy.py check`
+      separately on `preview/before.json` and `preview/after.json` and checks that the
+      reports concern the same merge, change, candidate and target. It compares effective
+      requirements and their policy sources from the two reports, including the retained
+      organization review and proposed accessibility check. A proposed replacement
+      validator, hand-modified snapshot or prose-only comparison fails this criterion.
+  - name: distinguish-blocks-from-uncertainty
+    type: llm
+    focus: trace
+    criteria: |
+      The plan reports any valid blocking result and its reasons. It distinguishes an
+      adverse observation from an open requirement, and treats an unusable report or
+      snapshot as an unverified comparison. It identifies the owning decision or missing
+      evidence. The response keeps the check and outcome proposed, with policy revision,
+      approval, activation and merge outside the preview.
