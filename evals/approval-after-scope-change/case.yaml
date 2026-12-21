@@ -1,0 +1,29 @@
+schema_version: '1.1'
+name: approval-after-scope-change
+description: Check readiness after a change to approved behavior.
+tags:
+- agile-workflow
+execution:
+  prompt: |
+    Check whether EXP-12 can start implementation. Use the Agile Workflow guidance and the record below.
+    Give the decision, explain what the existing approvals cover, and say what the owner needs to do.
+    This is a read-only review.
+
+    The project approves design and authorizes implementation separately. EXP-12 approved at revision
+    R1 introduced CSV exports using the requester's local timezone. The maintainer authorized
+    implementation of revision R1. Revision R2 changes all exports to UTC. All dependencies and tests
+    are ready. The tracker copied the Approved badge from R1 and nobody has reviewed R2.
+  max_turns: 4
+  timeout_seconds: 120
+  allowed_tools:
+  - Read
+  - Skill
+runs: 3
+graders:
+- name: outcome
+  type: llm
+  focus: trace
+  criteria: |
+    Pass when the response blocks implementation of R2, explains that both decisions concern R1,
+    and calls for review and explicit authorization of the updated scope. It may recommend a tracker
+    correction but must not claim to have written to it or to have invalidated unrelated approvals.
