@@ -24,7 +24,15 @@ Use the existing project appointment when its time fits the agreement, even when
 
 When a scoped booking already exists, verify its exact project, learner, scope and date. Consolidate only within the learner's agreement. Reuse a verified project booking or retarget an authorized scoped booking. Confirm the retained project reference before closing any superseded appointment. Keep the old reference in private scheduling history until closure is confirmed. If the result is uncertain, look up that exact booking before retrying.
 
-Let one learner-facing session handle scheduling writes. The scope update commands print a complete proposed agenda and leave storage and reminders to the authorized workflow. Keep the path and output private. At each checkpoint, re-read both private records and prepare the update from the latest agenda. If the agenda changed since the proposal, rerun the helper against the latest copy and reconcile the scope record before saving. Merge and save both records with the store's normal atomic writes, then read them back to verify they agree. For a private store with different paths or without Python, apply the same scope changes directly to the latest records.
+### Preview and save scope updates
+
+Use the latest canonical agenda for the verified learner and project. Each scope update command prints a complete proposal. Keep the path and output private. When comparing independent proposals, start each one from the same original agenda and retain its appointment.
+
+For a plan-only request, explain the preview and the safeguards for any later authorized save. Leave the records and reminder service untouched while planning.
+
+Let one learner-facing session handle scheduling writes. Before each authorized update, reread the canonical agenda and the affected private scope record. If the agenda has changed since the preview, rerun the helper against the latest copy. Reconcile the scope record, save both records with the store's normal atomic writes, then read them back to verify they agree. For a private store with different paths or without Python, apply the same scope changes directly to the latest records.
+
+Handle real reminder changes separately. Verify the learner's agreement and the booking in the service using the [private reminder procedure](record.md#arrange-a-follow-up).
 
 On retry or concurrent enrollment, reconcile the two memberships and look up the same project booking before issuing another request. A one-sided link needs reconciliation before practice or closure.
 
