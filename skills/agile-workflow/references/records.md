@@ -43,7 +43,7 @@ Choose the folder using the recorded decisions and evidence for the current scop
 
 ## Find or record a bug
 
-Search the project's bug tracker for an existing report. For an authorized new report, include expected and actual behavior, reproduction steps, and the affected version and environment. Follow the project's rules for reproduction data. Link the report from the fix when handing it off. Use the report to [assess readiness](approvals.md) for the proposed fix.
+Search the authoritative bug tracker. Compare suspected duplicates by what triggers the failure and what should happen. Reuse a matching report and add new reproduction evidence there when authorized. For a new report, record expected and actual outcomes, reproduction steps, and the affected version and environment. Follow the project's rules for reproduction data. Use the report to [assess the fix's readiness](approvals.md), then link it from the handoff.
 
 ## Select a template
 
