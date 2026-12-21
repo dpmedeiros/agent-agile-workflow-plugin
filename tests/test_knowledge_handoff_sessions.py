@@ -192,11 +192,18 @@ class ProjectSessionTests(unittest.TestCase):
         self.assertTrue(agenda.samefile(alternate))
         self.assertNotEqual(agenda, alternate.resolve())
         before = tree_contents(self.user_data)
+        original = agenda.stat()
 
-        result = self.assert_rejected(SESSION, alternate, '--enroll', 'STOR-2', diagnostic='path|identity|owner')
-        self.assertEqual('', result.stdout)
-        self.assertTrue(agenda.samefile(alternate))
-        self.assertEqual(before, tree_contents(self.user_data))
+        for option, scope in [('--enroll', 'STOR-2'), ('--remove', 'STOR-1'), ('--rotate', 'STOR-1')]:
+            with self.subTest(option=option):
+                result = self.assert_rejected(SESSION, alternate, option, scope, diagnostic='path|identity|owner')
+                self.assertEqual('', result.stdout)
+                self.assertEqual(before, tree_contents(self.user_data))
+                for path in (agenda, alternate):
+                    current = path.stat()
+                    self.assertTrue(os.path.samestat(original, current), path)
+                    self.assertEqual(original.st_mtime_ns, current.st_mtime_ns, path)
+                    self.assertEqual(original.st_nlink, current.st_nlink, path)
 
     def test_agenda_edit_checks_the_identity_of_the_path_it_reads(self):
         agenda = self.save_agenda(['STOR-1'], BOOKING)
