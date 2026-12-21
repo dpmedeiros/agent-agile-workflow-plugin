@@ -79,6 +79,8 @@ For a protected GitHub merge, an administrator’s configuration uses the fields
 
 The digest is the SHA-256 of the exact approved `evidence_policy.py` file. The administrator verifies the actual protection before giving you a configuration that marks it verified. The installer checks the file and its digest. The checkout path and the raw capability source stay in the administrator’s configuration.
 
+The supported hosts are `github`, `gitlab` and `self-hosted`. Use `repository` for a protected `merge`, `release_job` for `publish` or `deployment` for `deploy`. Use `workflow` when a stop in participating clients meets the project’s requirements.
+
 Run the preview from the authorized checkout. Set `scripts` to the absolute path of the approved scripts and `configuration` to the absolute path supplied by the administrator.
 
 ```sh
@@ -93,7 +95,7 @@ python3 -I "$scripts/install_evidence.py" apply --project-root "$project" --conf
 python3 -I "$scripts/install_evidence.py" verify --project-root "$project" --configuration "$configuration"
 ```
 
-Look for `applied` and then `verified`. The local file is `engineering/evidence-integration.json`. If a different declaration exists or verification fails, use the reported issue to reconcile the setup with the administrator.
+Look for `applied` and then `verified`. The local file is `engineering/evidence-integration.json`. A second plan with the same inputs should show no changes. After an interruption, verify the actual file and run the preview again. If a different declaration exists or verification fails, use the reported issue to reconcile the setup with the administrator.
 
 **Example prompt** · Apply the approved local configuration
 
@@ -107,3 +109,5 @@ Look for `applied` and then `verified`. The local file is `engineering/evidence-
 4. Verify the active selection and the first check after activation. Keep the previous selections and decisions so you can review or authorize a replacement later.
 
 Changing the selected policy order, rolling back a revision, or replacing the approved validator requires a fresh administrative decision. Installing the plugin or recording the local declaration leaves the active policy selection in the administrator’s hands.
+
+Before replacing a validator, compare the current and proposed versions using the same read-only inputs in an isolated environment. Include eligible, blocked and pending work in the comparison. Investigate unexpected differences and obtain separate approval for the exact replacement. Verify which version is active after the change.

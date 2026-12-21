@@ -6,7 +6,17 @@ Use Agile Workflow to plan a software change, decide when it is ready to build, 
 - **Check readiness.** Find missing decisions, dependencies and tests before authorizing implementation.
 - **Review delivery.** Compare the finished change and its checks with what the team agreed to deliver.
 
-## Install
+## 1. Decide what you need before installing
+
+- **Plan and track work.** Decide where to keep your plans and who can approve implementation and accept delivery. You can start with Markdown files in your repository.
+- **Join a project that requires formal evidence.** Ask the maintainer for the active policy, the approved validator and the contributor setup instructions. Follow the active policy even if you skip local setup.
+- **Set up formal evidence for a project.** Identify the actions that require evidence or approval, such as merging or publishing. Find out who owns the repository or release system and who can approve the first policy.
+
+An **engineering evidence policy** specifies what evidence and approvals a project requires. **Enrollment** happens when the project activates its first approved policy. Ask the administrator if you cannot confirm whether an action is governed by a policy.
+
+<a id="install"></a>
+
+## 2. Install the plugin
 
 Install from the shared marketplace. If you installed from this repository’s old marketplace, remove that copy first. [Agent Plugin Marketplace](https://github.com/dpmedeiros/agent-plugin-marketplace#readme)
 
@@ -28,7 +38,9 @@ claude plugin install agile-workflow@agent-plugin-marketplace
 
 Start a new session in your project and run `/agile-workflow:agile-workflow` with your request.
 
-## Use it in a project
+<a id="use-it-in-a-project"></a>
+
+## 3. Try it on one change
 
 Start with a feature you want to build. Describe what a user should be able to do once it ships.
 
@@ -46,16 +58,70 @@ Once you have recorded a Story, use its ID in your next request. In this example
 
 [See prompts for recording plans and reviewing delivery](USER-GUIDE.md#plan-and-deliver-one-change)
 
-## Check engineering evidence
-
-Some projects require proof such as test results, a technical review or explicit approval before merging. An **engineering evidence policy** specifies when checks like these apply and who can authorize the action. The policy guide explains **enrollment**, the process of activating an approved policy for a project.
-
+<a id="check-engineering-evidence"></a>
 <a id="propose-a-policy"></a>
+<a id="4-draft-a-policy-if-you-are-enrolling-the-project"></a>
+
+## 4. Draft a policy for a project you want to enroll
+
+Use the **Policy Authoring** skill to propose a new revision for review. Start with a shared policy if it covers your needs. Add project rules only where needed. Have the agent show the combined requirements before you submit a draft.
+
+**Example prompt** · Draft a policy
+
+> Propose an engineering evidence policy that requires a passing acceptance test and maintainer approval before merging. Show the effective rules and who can approve the first policy. Stop at the draft.
+
+Submit the draft through your usual review process. The policy guide shows how to save a revision and have it reviewed. [Draft a policy and submit it for review](POLICY-GUIDE.md#draft-a-policy)
+
 <a id="prepare-the-local-declaration"></a>
+
+## 5. Set up the protected check and record the local integration
+
+Have the administrator configure the repository host or release system to enforce the check. Run an approved, pinned validator from a configuration the change under review cannot edit. Use a disposable project to demonstrate that the host refuses an action with missing evidence and permits one with valid evidence. This verifies what the host actually enforces. [Trust settings and endpoint checks](POLICY-GUIDE.md#verify-protection-and-activate)
+
+Then run the bundled `install_evidence.py` with Python 3 on a system that supports POSIX directory descriptors and hard links. The script records the verified integration in `engineering/evidence-integration.json`. Have the administrator prepare the trusted JSON outside the project using the [local configuration example](POLICY-GUIDE.md#prepare-the-local-declaration). Replace these paths with your own.
+
+```sh
+scripts=/path/to/approved/agile-workflow/skills/agile-workflow/scripts
+project=/path/to/project
+configuration=/path/outside/project/evidence-setup.json
+python3 -I "$scripts/install_evidence.py" plan --project-root "$project" --configuration "$configuration"
+```
+
+**Example prompt** · Preview the local installation
+
+Give the agent the path to the scripts, the project and the administrator’s configuration.
+
+> Use Agile Workflow to preview formal evidence setup for this project. Show what the installer would write and which protections the repository host still needs to provide. Stop after the plan.
+
+Review the reported changes and resolve any issues. Once the plan is ready and the write is authorized, apply and verify with the same inputs.
+
+```sh
+python3 -I "$scripts/install_evidence.py" apply --project-root "$project" --configuration "$configuration"
+python3 -I "$scripts/install_evidence.py" verify --project-root "$project" --configuration "$configuration"
+```
+
+Expect `applied`, then `verified`. A second plan should show no changes. This verifies the local declaration. The result from the host test establishes enforcement.
+
 <a id="verify-protection-and-activate"></a>
+
+## 6. Activate the policy and check your first action
+
+After the host checks pass, have the authorized human approve the exact policy revisions and explicitly authorize activation. Use the project's protected activation procedure and verify which revisions are active. Then ask Agile Workflow to check a real work item against the active policy.
+
+**Example prompt** · Check a pull request
+
+> Check whether this pull request meets the active engineering evidence policy at its current revision. Show any missing evidence or approvals and who can supply them. Leave the merge to me.
+
+If a required protection is still unverified, keep activation pending. [Activation and recovery](POLICY-GUIDE.md#verify-protection-and-activate)
+
 <a id="run-an-offline-check"></a>
 
-[Draft a policy, set up local checks and activate the policy](POLICY-GUIDE.md)
+You can also [run the validator offline](POLICY-GUIDE.md#run-an-offline-check) using inputs from the project’s trusted coordinator, the person or process that verifies the evidence.
+
+## Where to go next
+
+- [Set up project records and approvals](USER-GUIDE.md#tell-agile-workflow-where-your-project-keeps-work)
+- [Read the engineering evidence policy guide](POLICY-GUIDE.md)
 
 ## Walk through a delivery and assess retention
 

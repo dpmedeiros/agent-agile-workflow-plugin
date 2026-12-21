@@ -1,6 +1,12 @@
 # Agile Workflow user guide
 
-Use this guide after [installing Agile Workflow](README.md#install). It follows an example team from planning its first report export to deciding whether to accept it. Substitute your own outcome and work item IDs.
+Start with the [README walkthrough](README.md) to choose a workflow and install Agile Workflow. It follows an example team from planning its first report export to deciding whether to accept it. Substitute your own outcome and work item IDs.
+
+## Installation reference
+
+If you installed Agile Workflow from this repository's old marketplace, remove that copy before installing from the [shared marketplace](https://github.com/dpmedeiros/agent-plugin-marketplace). For local marketplace setup, see the [Codex plugin packaging guide](https://developers.openai.com/plugins/build/plugins) or the [Claude Code marketplace guide](https://code.claude.com/docs/en/plugins/create-marketplace).
+
+<a id="use-it-in-a-project"></a>
 
 ## Tell Agile Workflow where your project keeps work
 
@@ -56,6 +62,8 @@ The default Story template can fill in for a template you haven’t chosen. You 
 
 When you authorize a move, Agile Workflow moves the whole directory, including review notes and supporting material. It keeps the Story ID and recorded evidence and checks links that used the old location. A project with fixed paths can record the state in the Story itself.
 
+<a id="example-prompts"></a>
+
 ## Plan and deliver one change
 
 ### Turn the outcome into a plan
@@ -98,6 +106,16 @@ For a refresher, use `refresher <topic>` with the same skill. Use `assessment EX
 
 Follow-up practice is optional. Project reminders cover due topics together when the learner opts in. Assessment records are private to each learner. When reminders or private storage are unavailable, you can still request a manual assessment and practice in the conversation.
 
+### Example walkthrough and follow-up
+
+Suppose EXP-3 delivers retryable report exports.
+
+1. On May 2 the export tests pass. The agent shows where an export is saved and how the caller receives its identifier. The owner asks, “What if the reply is lost after the file is written?” They inspect the lookup and its retry test together.
+2. The owner finishes the walkthrough. They agree to trace a normal export and explain the critical rule that a retry returns the original file. The owner accepts delivery. Their private reminder service confirms a May 5 assessment. The Story records the objectives and that follow-up was arranged.
+3. On May 5 the owner traces the normal export correctly. They predict that retrying a lost reply creates a second file. The agent opens the retry test and shows how the stable request key finds the first file. The score is **1/2 (50%)**. The owner chooses May 9 for another attempt.
+4. On May 9 the agent asks how to investigate a retry after the worker restarted. The owner traces the saved request key to the original file and identifies the test that verifies lookup after restart. The score reaches **2/2 (100%)**. The agent records mastery locally. With all enrolled work complete, it confirms the owner's project reminder has closed. A teammate can learn the same Story on their own schedule.
+5. On June 9 a new Story introduces a 30-day expiry for saved exports. Before the owner accepts, the agent shows the test where a late retry returns an expiry error. The normal export objective still applies. The agent offers to revisit just the retry guarantee and assess it with a late-retry scenario. The owner can choose when to practice while deciding on delivery separately.
+
 ## Check outgoing documentation
 
 For projects without a configured documentation checker, the bundled checker supports a one-off check or an opt-in pre-push hook. Inspect existing hooks first. Install the hook only when the user chooses it.
@@ -124,6 +142,17 @@ The checker recognizes standard headings and explicit anchors. It ignores fenced
 
 Installation preserves existing hooks and Git configuration. If the worktree uses an active pre-push hook, a custom hooks path or shared worktree hooks, call the checker from the repository's existing hook or use it directly. The installed hook runs in the worktree selected at setup. It uses a POSIX shell, plus the Python executable and checker path selected at setup. Keep that installation available for future pushes.
 
+<a id="check-engineering-evidence"></a>
+
 ## Set up formal evidence checks
 
 If the project uses an approved policy or needs to adopt one, follow the [engineering evidence policy guide](POLICY-GUIDE.md). It covers checking one pull request, drafting requirements, and installing the local integration.
+
+- <a id="run-an-offline-check"></a>[Run the validator offline](POLICY-GUIDE.md#run-an-offline-check)
+- <a id="propose-a-policy"></a>[Draft a policy for review](POLICY-GUIDE.md#draft-a-policy)
+- <a id="prepare-the-local-declaration"></a>[Prepare the local declaration](POLICY-GUIDE.md#prepare-the-local-declaration)
+- <a id="verify-protection-and-activate"></a>[Verify protection and activate the policy](POLICY-GUIDE.md#verify-protection-and-activate)
+
+## License and trademarks
+
+[Apache License, Version 2.0](LICENSE.md) · [Notices](NOTICE.md) · [Trademark policy](TRADEMARKS.md) · [Contribution terms](CONTRIBUTING.md)
