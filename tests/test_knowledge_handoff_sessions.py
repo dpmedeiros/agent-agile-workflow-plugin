@@ -1,5 +1,7 @@
 """Exercise the private project assessment agenda and the scope records it selects."""
 
+from contextlib import redirect_stderr, redirect_stdout
+from io import StringIO
 import json
 import os
 from pathlib import Path
@@ -78,6 +80,214 @@ class ProjectSessionTests(unittest.TestCase):
         for scope in ('STOR-1', 'project', 'topic:project assessment'):
             self.assertNotEqual(agenda, self.private_path(STATUS, 'little-store', 'ari', scope))
         self.assertFalse(self.user_data.exists(), 'Locating an agenda must not enroll anyone or create private files')
+
+    def test_enrollment_appends_new_scopes_in_argument_order_and_is_idempotent(self):
+        self.save_scope('STOR-2', [objective('lookup', 'Explain lookup after restart.')])
+        agenda = self.save_agenda(['STOR-2', 'topic:cache lookup'], BOOKING)
+        original = json.loads(agenda.read_text(encoding='utf-8'))
+        original['notes'] = {'preferred_topics': ['lookup', 'durability']}
+        save_record(agenda, original)
+        before = tree_contents(self.user_data)
+        original_stat = agenda.stat()
+        arguments = ('--enroll', 'STOR-4', '--enroll', 'STOR-2', '--enroll', 'STOR-3', '--enroll', 'STOR-4')
+
+        proposed = self.report(SESSION, agenda, *arguments)
+        self.assertEqual({**original, 'scopes': ['STOR-2', 'topic:cache lookup', 'STOR-4', 'STOR-3']}, proposed)
+        self.assertEqual(before, tree_contents(self.user_data))
+        current_stat = agenda.stat()
+        self.assertEqual(original_stat.st_ino, current_stat.st_ino)
+        self.assertEqual(original_stat.st_mtime_ns, current_stat.st_mtime_ns)
+
+        save_record(agenda, proposed)
+        before_retry = tree_contents(self.user_data)
+        self.assertEqual(proposed, self.report(SESSION, agenda, *arguments))
+        self.assertEqual(before_retry, tree_contents(self.user_data))
+
+    def test_removal_drops_only_requested_enrollments_and_ignores_missing_scopes(self):
+        self.save_scope('STOR-1', [objective('lookup', 'Explain lookup after restart.')])
+        agenda = self.save_agenda(['STOR-1', 'STOR-2', 'topic:cache lookup', 'STOR-3'], BOOKING)
+        original = json.loads(agenda.read_text(encoding='utf-8'))
+        before = tree_contents(self.user_data)
+
+        proposed = self.report(SESSION, agenda, '--remove', 'STOR-3', '--remove', 'missing', '--remove', 'STOR-1')
+        self.assertEqual({**original, 'scopes': ['STOR-2', 'topic:cache lookup']}, proposed)
+        self.assertEqual(original, self.report(SESSION, agenda, '--remove', 'missing'))
+        self.assertEqual(before, tree_contents(self.user_data))
+
+    def test_removing_the_last_scope_proposes_an_empty_agenda_with_its_booking(self):
+        agenda = self.save_agenda(['STOR-1'], BOOKING)
+        original = json.loads(agenda.read_text(encoding='utf-8'))
+        before = tree_contents(self.user_data)
+
+        self.assertEqual({**original, 'scopes': []}, self.report(SESSION, agenda, '--remove', 'STOR-1'))
+        self.assertEqual(before, tree_contents(self.user_data))
+
+    def test_rotation_preserves_order_within_both_groups_and_rejects_unknown_scopes(self):
+        agenda = self.save_agenda(['STOR-9', 'STOR-8', 'STOR-2', 'STOR-1', 'topic:cache lookup'], BOOKING)
+        original = json.loads(agenda.read_text(encoding='utf-8'))
+        before = tree_contents(self.user_data)
+
+        proposed = self.report(SESSION, agenda, '--rotate', 'STOR-2', '--rotate', 'STOR-9', '--rotate', 'STOR-2')
+        self.assertEqual({**original, 'scopes': ['STOR-8', 'STOR-1', 'topic:cache lookup', 'STOR-9', 'STOR-2']},
+                         proposed)
+        result = self.assert_rejected(SESSION, agenda, '--rotate', 'STOR-9', '--rotate', 'missing',
+                                      diagnostic='missing')
+        self.assertEqual('', result.stdout)
+        self.assertEqual(before, tree_contents(self.user_data))
+
+    def test_agenda_edits_reject_other_edit_modes_and_explicit_selection_arguments(self):
+        agenda = self.save_agenda(['STOR-1'], BOOKING)
+        before = tree_contents(self.user_data)
+        for arguments in [
+            ('--enroll', 'STOR-2', '--remove', 'STOR-1'),
+            ('--enroll', 'STOR-2', '--rotate', 'STOR-1'),
+            ('--remove', 'STOR-1', '--rotate', 'STOR-1'),
+            ('--enroll', 'STOR-2', '--on', ON),
+            ('--rotate', 'STOR-1', '--limit', '3'),
+        ]:
+            with self.subTest(arguments=arguments):
+                result = self.assert_rejected(
+                    SESSION, agenda, *arguments,
+                    diagnostic='cannot|incompatible|mutually exclusive|not allowed with argument|only|selection',
+                )
+                self.assertEqual('', result.stdout)
+        self.assertEqual(before, tree_contents(self.user_data))
+
+    def test_agenda_edit_rejects_path_discovery(self):
+        result = self.assert_rejected(SESSION, '--path', 'little-store', 'ari', '--enroll', 'STOR-1',
+                                      diagnostic='cannot|incompatible|mutually exclusive|not allowed')
+        self.assertEqual('', result.stdout)
+        self.assertFalse(self.user_data.exists())
+
+    def test_each_agenda_edit_accepts_an_alias_and_rejects_other_private_owner_paths(self):
+        agenda = self.save_agenda(['STOR-1', 'STOR-2'], None)
+        original = json.loads(agenda.read_text(encoding='utf-8'))
+        alias = agenda.with_name('agenda-alias.json')
+        alias.symlink_to(agenda)
+        wrong_project = self.private_path(SESSION, 'little-stores', 'ari')
+        wrong_learner = self.private_path(SESSION, 'little-store', 'aris')
+        for path in (wrong_project, wrong_learner):
+            save_record(path, original)
+        before = tree_contents(self.user_data)
+
+        for option, scope, expected in [
+            ('--enroll', 'STOR-3', ['STOR-1', 'STOR-2', 'STOR-3']),
+            ('--remove', 'STOR-1', ['STOR-2']),
+            ('--rotate', 'STOR-1', ['STOR-2', 'STOR-1']),
+        ]:
+            with self.subTest(option=option):
+                self.assertEqual({**original, 'scopes': expected}, self.report(SESSION, alias, option, scope))
+                for path in (wrong_project, wrong_learner):
+                    result = self.assert_rejected(SESSION, path, option, scope, diagnostic='path|identity|owner')
+                    self.assertEqual('', result.stdout)
+        self.assertEqual(before, tree_contents(self.user_data))
+
+    def test_agenda_edit_rejects_a_hard_link_at_a_different_path(self):
+        agenda = self.save_agenda(['STOR-1'], BOOKING)
+        alternate = agenda.with_name('hard-link-agenda.json')
+        try:
+            os.link(agenda, alternate)
+        except (AttributeError, OSError) as error:
+            self.skipTest(f'Hard links unavailable in the fixture directory: {error}')
+        self.assertTrue(agenda.samefile(alternate))
+        self.assertNotEqual(agenda, alternate.resolve())
+        before = tree_contents(self.user_data)
+        original = agenda.stat()
+
+        for option, scope in [('--enroll', 'STOR-2'), ('--remove', 'STOR-1'), ('--rotate', 'STOR-1')]:
+            with self.subTest(option=option):
+                result = self.assert_rejected(SESSION, alternate, option, scope, diagnostic='path|identity|owner')
+                self.assertEqual('', result.stdout)
+                self.assertEqual(before, tree_contents(self.user_data))
+                for path in (agenda, alternate):
+                    current = path.stat()
+                    self.assertTrue(os.path.samestat(original, current), path)
+                    self.assertEqual(original.st_mtime_ns, current.st_mtime_ns, path)
+                    self.assertEqual(original.st_nlink, current.st_nlink, path)
+
+    def test_agenda_edit_checks_the_identity_of_the_path_it_reads(self):
+        agenda = self.save_agenda(['STOR-1'], BOOKING)
+        original = json.loads(agenda.read_text(encoding='utf-8'))
+        copy = agenda.with_name('other-agenda.json')
+        save_record(copy, {**original, 'scopes': ['STOR-2']})
+        alias = agenda.with_name('mock-agenda-alias.json')
+        before = tree_contents(self.user_data)
+        original_open = Path.open
+        original_resolve = Path.resolve
+        alias_opened = False
+
+        def open_fixture(path, *args, **kwargs):
+            nonlocal alias_opened
+            if path == alias:
+                alias_opened = True
+                path = copy
+            return original_open(path, *args, **kwargs)
+
+        def resolve_fixture(path, *args, **kwargs):
+            if path == alias:
+                return agenda if alias_opened else copy
+            return original_resolve(path, *args, **kwargs)
+
+        stdout = StringIO()
+        stderr = StringIO()
+        with (
+            patch.dict(os.environ, self.env),
+            patch.object(sys, 'path', [str(SESSION.parent), *sys.path]),
+            patch.object(sys, 'dont_write_bytecode', True),
+            patch.object(sys, 'argv', [str(SESSION), str(alias), '--enroll', 'STOR-3']),
+            patch.object(Path, 'open', open_fixture),
+            patch.object(Path, 'resolve', resolve_fixture),
+            redirect_stdout(stdout),
+            redirect_stderr(stderr),
+        ):
+            session = load_script(SESSION)
+            with self.assertRaises(SystemExit) as exit_status:
+                session.main()
+        self.assertNotEqual(0, exit_status.exception.code)
+        self.assertEqual('', stdout.getvalue())
+        self.assertRegex(stderr.getvalue().lower(), 'path|identity|owner')
+        self.assertEqual(before, tree_contents(self.user_data))
+
+    def test_agenda_edit_rejects_a_canonical_entry_replaced_after_opening(self):
+        agenda = self.save_agenda(['STOR-1'], BOOKING)
+        original = json.loads(agenda.read_text(encoding='utf-8'))
+        replacement = agenda.with_name('replacement-agenda.json')
+        save_record(replacement, {**original, 'scopes': ['STOR-2']})
+        replaced_contents = tree_contents(self.user_data)
+        replaced_contents[agenda.relative_to(self.user_data)] = replaced_contents.pop(
+            replacement.relative_to(self.user_data),
+        )
+        self.assertFalse(agenda.samefile(replacement))
+        original_open = Path.open
+
+        def open_fixture(path, *args, **kwargs):
+            source = original_open(path, *args, **kwargs)
+            if path == agenda and replacement.exists():
+                try:
+                    replacement.replace(agenda)
+                except OSError as error:
+                    source.close()
+                    self.skipTest(f'Cannot replace an open file in the fixture directory: {error}')
+            return source
+
+        stdout = StringIO()
+        stderr = StringIO()
+        with (
+            patch.dict(os.environ, self.env),
+            patch.object(sys, 'path', [str(SESSION.parent), *sys.path]),
+            patch.object(sys, 'dont_write_bytecode', True),
+            patch.object(sys, 'argv', [str(SESSION), str(agenda), '--enroll', 'STOR-3']),
+            patch.object(Path, 'open', open_fixture),
+            redirect_stdout(stdout),
+            redirect_stderr(stderr),
+        ):
+            session = load_script(SESSION)
+            with self.assertRaises(SystemExit) as exit_status:
+                session.main()
+        self.assertNotEqual(0, exit_status.exception.code)
+        self.assertEqual('', stdout.getvalue())
+        self.assertRegex(stderr.getvalue().lower(), 'identity|changed')
+        self.assertEqual(replaced_contents, tree_contents(self.user_data))
 
     def test_twenty_enrolled_scopes_select_due_critical_work_across_scopes_within_the_requested_limit(self):
         scopes = [f'STOR-{number:02}' for number in range(1, 21)]

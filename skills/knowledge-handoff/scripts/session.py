@@ -1,7 +1,8 @@
-"""Locate a private project agenda or select a bounded set of due practice objectives."""
+"""Locate a private project agenda, propose scope updates, or select due practice objectives."""
 import argparse
 import json
 from itertools import chain, islice, zip_longest
+import os
 from pathlib import Path
 import sys
 
@@ -19,6 +20,18 @@ def owner(agenda: dict) -> tuple[str, str]:
     return text_field(agenda, "project"), text_field(agenda, "learner")
 
 
+def read_agenda(path: Path) -> dict:
+    resolved = path.resolve(strict=True)
+    with resolved.open(encoding="utf-8") as source:
+        agenda = json.load(source)
+        expected = private_data_path(owner(agenda))
+        if resolved != expected:
+            raise ValueError("agenda path does not match its project and learner")
+        if not os.path.samestat(os.fstat(source.fileno()), expected.stat()):
+            raise ValueError("agenda file identity changed while reading")
+    return agenda
+
+
 def enrolled_scopes(agenda: dict) -> list[str]:
     scopes = rows(agenda, "scopes")
     for scope in scopes:
@@ -26,6 +39,23 @@ def enrolled_scopes(agenda: dict) -> list[str]:
     if len(scopes) != len(set(scopes)):
         raise ValueError("the agenda contains duplicate scopes")
     return scopes
+
+
+def propose_scope_update(agenda: dict, action: str, requested_scopes: list[str]) -> dict:
+    scopes = enrolled_scopes(agenda)
+    enrolled = set(scopes)
+    requested = dict.fromkeys(text_field({"scope": scope}, "scope") for scope in requested_scopes)
+
+    if action == "enroll":
+        updated = [*scopes, *(scope for scope in requested if scope not in enrolled)]
+    elif action == "remove":
+        updated = [scope for scope in scopes if scope not in requested]
+    else:
+        unknown = [scope for scope in requested if scope not in enrolled]
+        if unknown:
+            raise ValueError(f"cannot rotate scopes that are not enrolled: {', '.join(unknown)}")
+        updated = sorted(scopes, key=requested.__contains__)
+    return {**agenda, "scopes": updated}
 
 
 def read_scope(project: str, learner: str, scope: str) -> tuple[dict, dict]:
@@ -101,20 +131,32 @@ def main() -> None:
     source = parser.add_mutually_exclusive_group(required=True)
     source.add_argument("--path", nargs=2, metavar=("PROJECT", "LEARNER"), help="print the private project agenda path")
     source.add_argument("agenda", type=Path, nargs="?", help="read this private project agenda")
+    edit_modes = parser.add_mutually_exclusive_group()
+    edit_modes.add_argument("--enroll", action="append", metavar="SCOPE", help="propose appending an agreed scope")
+    edit_modes.add_argument("--remove", action="append", metavar="SCOPE", help="propose dropping a scope")
+    edit_modes.add_argument("--rotate", action="append", metavar="SCOPE", help="propose moving a scope to the end")
     parser.add_argument("--on", help="assessment date in YYYY-MM-DD form")
-    parser.add_argument("--limit", type=int, choices=(1, 2, 3), default=3, help="maximum objectives this sitting")
+    parser.add_argument("--limit", type=int, choices=(1, 2, 3), help="maximum objectives this sitting (default: 3)")
     args = parser.parse_args()
+
+    edits = (("enroll", args.enroll), ("remove", args.remove), ("rotate", args.rotate))
+    update = next(((action, scopes) for action, scopes in edits if scopes is not None), None)
+    if update and (args.path or args.on is not None or args.limit is not None):
+        parser.error("scope updates cannot be combined with --path, --on, or --limit")
+    if not args.path and update is None and args.on is None:
+        parser.error("--on is required to select practice objectives")
+
     try:
         if args.path:
             project, learner = args.path
             print(private_data_path(owner({"project": project, "learner": learner})))
             return
-        if args.on is None:
-            parser.error("--on is required to select practice objectives")
-        agenda = json.loads(args.agenda.read_text(encoding="utf-8"))
-        if args.agenda.resolve() != private_data_path(owner(agenda)):
-            raise ValueError("agenda path does not match its project and learner")
-        print(json.dumps(project_session(agenda, args.on, args.limit), indent=2))
+        agenda = read_agenda(args.agenda)
+        if update:
+            result = propose_scope_update(agenda, *update)
+        else:
+            result = project_session(agenda, args.on, args.limit or 3)
+        print(json.dumps(result, indent=2))
     except (OSError, ValueError, KeyError) as error:
         parser.exit(1, f"{parser.prog}: {error}\n")
 

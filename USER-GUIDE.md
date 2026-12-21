@@ -100,17 +100,29 @@ Follow-up practice is optional. Project reminders cover due topics together when
 
 ## Check outgoing documentation
 
-Use the bundled checker where your project has no configured documentation checker. It checks relative Markdown links and headings in the candidate. Run it with Python 3.10 or later from your project worktree. Set `checker` to the absolute path of `skills/agile-workflow/scripts/doc_checker.py` in the installed plugin or your plugin checkout.
+For projects without a configured documentation checker, the bundled checker supports a one-off check or an opt-in pre-push hook. Inspect existing hooks first. Install the hook only when the user chooses it.
+
+Run the [checker](skills/agile-workflow/scripts/doc_checker.py) with Python 3.10 or later from your project worktree. Set `checker` to its absolute path in the installed plugin or your plugin checkout.
 
 ```sh
-# Inspect the staged changes.
+# Review the staged candidate.
 python3 "$checker" check
 
-# Inspect the changes from an existing remote ref to the current commit.
+# Inspect the candidate range for an existing remote ref.
+python3 "$checker" status --base origin/main --head HEAD
 python3 "$checker" check --base origin/main --head HEAD
+
+# Opt in to a native pre-push hook.
+python3 "$checker" install
 ```
 
-Use `--head HEAD` without a base to check the entire committed tree. For moved documents, also check links from documents outside the changed set. If you want a native Git pre-push hook, inspect your existing hooks first. Run `python3 "$checker" install` to opt in. If your project uses an active pre-push hook, a custom hooks path or shared worktree hooks, call the checker from the existing hook or run it directly.
+Use an explicit `--head` for a committed candidate. Omit `--base` to check that commit's whole tree. After opt-in, a terminal Git push from that worktree checks each updated ref. For an existing ref, Git supplies the exact old and new object IDs, including during force updates. A new ref is checked in full.
+
+The portable check covers relative inline Markdown links, reference definitions and anchors in changed Markdown files. In comparisons that include a documentation or agent-guidance change, it also checks unchanged Markdown for newly broken links to removed directories, moved or deleted Markdown files, and removed anchors. The trigger covers paths under `docs/` or `.agents/` and files with `.md`, `.markdown`, `.rst`, `.txt` or `.adoc` extensions. Asset-only comparisons trigger the check when they include a path in that scope.
+
+The checker recognizes standard headings and explicit anchors. It ignores fenced code, indented code and HTML comments. It reads the candidate instead of following symlinks or entering submodules.
+
+Installation preserves existing hooks and Git configuration. If the worktree uses an active pre-push hook, a custom hooks path or shared worktree hooks, call the checker from the repository's existing hook or use it directly. The installed hook runs in the worktree selected at setup. It uses a POSIX shell, plus the Python executable and checker path selected at setup. Keep that installation available for future pushes.
 
 ## Set up formal evidence checks
 
