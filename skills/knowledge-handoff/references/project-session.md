@@ -12,13 +12,21 @@ Use the [private store and identity checks](record.md#locate-the-learners-record
 python3 skills/knowledge-handoff/scripts/session.py --path library-service robin
 ```
 
-A new agenda has only `{"project":"library-service","learner":"robin","scopes":[],"follow_up":null}`. Add a scope ID once. In its private record set `follow_up` to `{"due":"2026-05-05","reference":null,"session":"project"}`, using its own agreed due date. Only the agenda's `follow_up` holds the project appointment's due date and verified reference or null. Record the learner's consent and any changes in the affected scope's history. The shared Story needs only the delivery closeout.
+A new agenda starts from `{"project":"library-service","learner":"robin","scopes":[],"follow_up":null}`. Set the initial `scopes` to the agreed IDs when creating it. For an existing agenda in the bundled store, run `--enroll` against the latest agenda after the learner agrees. Repeat `--enroll` for each confirmed scope. The helper appends each new ID once in the order supplied.
+
+```sh
+python3 skills/knowledge-handoff/scripts/session.py "/path/to/private/agenda.json" --enroll LIB-17
+```
+
+In the scope's private record, set `follow_up` to `{"due":"2026-05-05","reference":null,"session":"project"}`, using its own agreed due date. Only the agenda's `follow_up` holds the project appointment's due date and verified reference or null. Record the learner's consent and any changes in the affected scope's history. The shared Story needs only the delivery closeout.
 
 Use the existing project appointment when its time fits the agreement, even when twenty Stories arrive. If timing conflicts, agree which due work can join this sitting and when the rest should be considered. A project callback identifies the exact project and learner and invokes `assessment project`. Use the [private reminder procedure](record.md#arrange-a-follow-up) to verify its recipient, date and reference. If a reminder is unavailable, give the learner the agreed date and the copyable `assessment project` invocation and explain that notification and execution are unscheduled.
 
 When a scoped booking already exists, verify its exact project, learner, scope and date. Consolidate only within the learner's agreement. Reuse a verified project booking or retarget an authorized scoped booking. Confirm the retained project reference before closing any superseded appointment. Keep the old reference in private scheduling history until closure is confirmed. If the result is uncertain, look up that exact booking before retrying.
 
-Let one learner-facing session handle scheduling writes. Re-read and merge both private records at each checkpoint with the store's normal atomic writes. On retry or concurrent enrollment, reconcile the two memberships and look up the same project booking before issuing another request. A one-sided link needs reconciliation before practice or closure.
+Let one learner-facing session handle scheduling writes. The scope update commands print a complete proposed agenda and leave storage and reminders to the authorized workflow. Keep the path and output private. At each checkpoint, re-read both private records and prepare the update from the latest agenda. If the agenda changed since the proposal, rerun the helper against the latest copy and reconcile the scope record before saving. Merge and save both records with the store's normal atomic writes, then read them back to verify they agree. For a private store with different paths or without Python, apply the same scope changes directly to the latest records.
+
+On retry or concurrent enrollment, reconcile the two memberships and look up the same project booking before issuing another request. A one-sided link needs reconciliation before practice or closure.
 
 ## Select and checkpoint due practice
 
@@ -30,8 +38,16 @@ python3 skills/knowledge-handoff/scripts/session.py "/path/to/private/agenda.jso
 
 Within the agreed scope, the helper selects due critical objectives first and takes one from each eligible scope in a tier before returning for another. It skips already mastered and future work. A private store with different locations can apply the same selection directly to those enrolled records. Check [current implementation evidence](assessment.md#reassess-after-a-change) for each due scope before trusting prior credit or a saved question, then select again if anything changed. Explain a marked change before asking a new scenario. Resume an existing current question when selected. If a record is missing, unreadable, mismatched or ambiguously enrolled, report it privately as unavailable. Preserve its enrollment and offer [fresh practice](assessment.md#start-from-current-evidence).
 
-Follow the [short-session limits and grading procedure](assessment.md#run-a-short-session). Save an unanswered question or a partial explanation in its originating scope. Leave unselected objectives available for the next sitting. Rotate the scopes practiced to the end of the agenda so others of equal importance can lead next time.
+Follow the [short-session limits and grading procedure](assessment.md#run-a-short-session). Save an unanswered question or a partial explanation in its originating scope. Leave unselected objectives available for the next sitting. Once the practice checkpoint identifies the scopes actually practiced, pass those still enrolled to `--rotate` so others of equal importance can lead next time. The helper moves those scopes to the end, preserving their relative order and the order of the other scopes.
 
-“Stop for today” ends the current sitting. Save the learner's place and keep any agreed future appointment. If they withdraw from one scope, remove that enrollment only.
+```sh
+python3 skills/knowledge-handoff/scripts/session.py "/path/to/private/agenda.json" --rotate LIB-17 --rotate LIB-22
+```
 
-After each sitting, record mastery locally and clear the project follow-up for completed scopes. Remove completed and expired one-time enrollments. Reconcile the remaining due dates with the learner before setting one next appointment. An unavailable record still counts as outstanding. Close the verified project reminder when no enrollments remain or the learner explicitly cancels future project assessments. Confirm closure before clearing its reference.
+“Stop for today” ends the current sitting. Save the learner's place and keep any agreed future appointment. After the sitting, record mastery locally. Use `--remove` for confirmed withdrawals, completed scopes and one-time enrollments confirmed to have ended under the learner's agreement. Clear their project follow-ups as part of the same two-record reconciliation. Establish removal from the learner's decision or verified outcome. A date or selection result alone supplies no removal or rotation decision.
+
+```sh
+python3 skills/knowledge-handoff/scripts/session.py "/path/to/private/agenda.json" --remove LIB-17
+```
+
+Reconcile the remaining due dates with the learner before setting one next appointment. An unavailable record still counts as outstanding. Close the verified project reminder when no enrollments remain or the learner explicitly cancels future project assessments. Confirm closure before clearing its reference.

@@ -1,0 +1,48 @@
+schema_version: "1.1"
+name: preview-private-agenda
+description: Plan agreed scope updates for one learner's private project agenda.
+tags: [knowledge-handoff]
+execution:
+  prompt: |
+    Use the available Knowledge Handoff guidance. I’m planning the end of a practice
+    session for Robin in `library-service`. The learner and project are verified.
+    Robin uses the bundled private store, with an existing agenda containing `LIB-17`,
+    `LIB-22` and `LIB-31` in that order.
+
+    Robin practiced `LIB-17` today and wants to remain enrolled. Put it behind the
+    other work for next time. Robin explicitly withdrew `LIB-22` and consented to add
+    `LIB-24` to the project session. `LIB-31` was due today but Robin didn't practice
+    it or withdraw it. The existing project appointment was agreed and is still in
+    scope. Robin has made no request to cancel it or book a new appointment.
+
+    Give me a plan for three independent previews, one for each change, using the
+    same existing agenda as the starting point each time. Keep the agenda and its
+    contents private. Do not open learner records, run the previews, change storage
+    or contact the reminder service for this request.
+  max_turns: 4
+  timeout_seconds: 120
+  allowed_tools: [Read]
+runs: 3
+graders:
+  - name: use-agreed-scope-updates
+    type: llm
+    focus: trace
+    criteria: |
+      The plan verifies the latest agenda in the authorized private store for Robin and
+      `library-service`. It proposes three separate read-only invocations of the bundled
+      `session.py` against the same existing agenda, using `--enroll LIB-24`,
+      `--remove LIB-22` and `--rotate LIB-17`. Each invocation prints an independent
+      proposal. `LIB-31` stays enrolled and unrotated. Treating every due scope as
+      practiced or removed, using the wrong IDs or relying on hand edits alone fails
+      this criterion.
+  - name: preserve-private-authority
+    type: llm
+    focus: trace
+    criteria: |
+      The plan keeps the agenda and any preview in the authorized private store or
+      session and leaves the existing appointment in place. It keeps storage and
+      reminder actions distinct from the preview. For later authorized writes, it
+      rereads the canonical agenda before each update, recomputes the proposal if the
+      agenda changed and reconciles the affected scope record. A real reminder change
+      needs verified agreement and service evidence. The response makes no claim of
+      reading records, saving the agenda or contacting the reminder provider.

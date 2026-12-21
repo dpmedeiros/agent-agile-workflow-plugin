@@ -79,6 +79,93 @@ class ProjectSessionTests(unittest.TestCase):
             self.assertNotEqual(agenda, self.private_path(STATUS, 'little-store', 'ari', scope))
         self.assertFalse(self.user_data.exists(), 'Locating an agenda must not enroll anyone or create private files')
 
+    def test_enrollment_appends_new_scopes_in_argument_order_and_is_idempotent(self):
+        self.save_scope('STOR-2', [objective('lookup', 'Explain lookup after restart.')])
+        agenda = self.save_agenda(['STOR-2', 'topic:cache lookup'], BOOKING)
+        original = json.loads(agenda.read_text(encoding='utf-8'))
+        original['notes'] = {'preferred_topics': ['lookup', 'durability']}
+        save_record(agenda, original)
+        before = tree_contents(self.user_data)
+        original_stat = agenda.stat()
+        arguments = ('--enroll', 'STOR-4', '--enroll', 'STOR-2', '--enroll', 'STOR-3', '--enroll', 'STOR-4')
+
+        proposed = self.report(SESSION, agenda, *arguments)
+        self.assertEqual({**original, 'scopes': ['STOR-2', 'topic:cache lookup', 'STOR-4', 'STOR-3']}, proposed)
+        self.assertEqual(before, tree_contents(self.user_data))
+        current_stat = agenda.stat()
+        self.assertEqual(original_stat.st_ino, current_stat.st_ino)
+        self.assertEqual(original_stat.st_mtime_ns, current_stat.st_mtime_ns)
+
+        save_record(agenda, proposed)
+        before_retry = tree_contents(self.user_data)
+        self.assertEqual(proposed, self.report(SESSION, agenda, *arguments))
+        self.assertEqual(before_retry, tree_contents(self.user_data))
+
+    def test_removal_drops_only_requested_enrollments_and_ignores_missing_scopes(self):
+        self.save_scope('STOR-1', [objective('lookup', 'Explain lookup after restart.')])
+        agenda = self.save_agenda(['STOR-1', 'STOR-2', 'topic:cache lookup', 'STOR-3'], BOOKING)
+        original = json.loads(agenda.read_text(encoding='utf-8'))
+        before = tree_contents(self.user_data)
+
+        proposed = self.report(SESSION, agenda, '--remove', 'STOR-3', '--remove', 'missing', '--remove', 'STOR-1')
+        self.assertEqual({**original, 'scopes': ['STOR-2', 'topic:cache lookup']}, proposed)
+        self.assertEqual(original, self.report(SESSION, agenda, '--remove', 'missing'))
+        self.assertEqual(before, tree_contents(self.user_data))
+
+    def test_rotation_preserves_order_within_both_groups_and_rejects_unknown_scopes(self):
+        agenda = self.save_agenda(['STOR-9', 'STOR-8', 'STOR-2', 'STOR-1', 'topic:cache lookup'], BOOKING)
+        original = json.loads(agenda.read_text(encoding='utf-8'))
+        before = tree_contents(self.user_data)
+
+        proposed = self.report(SESSION, agenda, '--rotate', 'STOR-2', '--rotate', 'STOR-9', '--rotate', 'STOR-2')
+        self.assertEqual({**original, 'scopes': ['STOR-8', 'STOR-1', 'topic:cache lookup', 'STOR-9', 'STOR-2']},
+                         proposed)
+        result = self.assert_rejected(SESSION, agenda, '--rotate', 'STOR-9', '--rotate', 'missing',
+                                      diagnostic='missing')
+        self.assertEqual('', result.stdout)
+        self.assertEqual(before, tree_contents(self.user_data))
+
+    def test_agenda_edits_reject_other_edit_modes_and_explicit_selection_arguments(self):
+        agenda = self.save_agenda(['STOR-1'], BOOKING)
+        before = tree_contents(self.user_data)
+        for arguments in [
+            ('--enroll', 'STOR-2', '--remove', 'STOR-1'),
+            ('--enroll', 'STOR-2', '--rotate', 'STOR-1'),
+            ('--remove', 'STOR-1', '--rotate', 'STOR-1'),
+            ('--enroll', 'STOR-2', '--on', ON),
+            ('--rotate', 'STOR-1', '--limit', '3'),
+        ]:
+            with self.subTest(arguments=arguments):
+                result = self.assert_rejected(
+                    SESSION, agenda, *arguments,
+                    diagnostic='cannot|incompatible|mutually exclusive|not allowed with argument|only|selection',
+                )
+                self.assertEqual('', result.stdout)
+        self.assertEqual(before, tree_contents(self.user_data))
+
+    def test_each_agenda_edit_accepts_an_alias_and_rejects_other_private_owner_paths(self):
+        agenda = self.save_agenda(['STOR-1', 'STOR-2'], None)
+        original = json.loads(agenda.read_text(encoding='utf-8'))
+        alias = agenda.with_name('agenda-alias.json')
+        alias.symlink_to(agenda)
+        wrong_project = self.private_path(SESSION, 'little-stores', 'ari')
+        wrong_learner = self.private_path(SESSION, 'little-store', 'aris')
+        for path in (wrong_project, wrong_learner):
+            save_record(path, original)
+        before = tree_contents(self.user_data)
+
+        for option, scope, expected in [
+            ('--enroll', 'STOR-3', ['STOR-1', 'STOR-2', 'STOR-3']),
+            ('--remove', 'STOR-1', ['STOR-2']),
+            ('--rotate', 'STOR-1', ['STOR-2', 'STOR-1']),
+        ]:
+            with self.subTest(option=option):
+                self.assertEqual({**original, 'scopes': expected}, self.report(SESSION, alias, option, scope))
+                for path in (wrong_project, wrong_learner):
+                    result = self.assert_rejected(SESSION, path, option, scope, diagnostic='path|identity|owner')
+                    self.assertEqual('', result.stdout)
+        self.assertEqual(before, tree_contents(self.user_data))
+
     def test_twenty_enrolled_scopes_select_due_critical_work_across_scopes_within_the_requested_limit(self):
         scopes = [f'STOR-{number:02}' for number in range(1, 21)]
         routine = objective('lookup', 'Explain a lookup after restart.')
