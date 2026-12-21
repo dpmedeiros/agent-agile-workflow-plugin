@@ -131,6 +131,10 @@ Use the **Knowledge Handoff** skill to trace a finished change with the agent be
 
 Agile Workflow includes a checker for Markdown links and headings. [Check a change and set up the optional Git hook](USER-GUIDE.md#check-outgoing-documentation)
 
+## Evaluate workflow decisions
+
+Use the [Agile Workflow evals](evals/README.md) to check approval, bug intake and scope changes.
+
 ## License and trademarks
 
 [Apache License, Version 2.0](LICENSE.md) · [Notices](NOTICE.md) · [Trademark policy](TRADEMARKS.md) · [Contribution terms](CONTRIBUTING.md)
