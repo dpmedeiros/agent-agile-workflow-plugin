@@ -212,6 +212,283 @@ class DocumentationCheckerTests(unittest.TestCase):
         self.assertEqual('skipped', report['status'])
         self.assertEqual([], report['changed_paths'])
 
+    def load_checker(self):
+        environment = mock.patch.dict(os.environ, self.env, clear=True)
+        environment.start()
+        self.addCleanup(environment.stop)
+        spec = importlib.util.spec_from_file_location('bundled_checker_under_test', CHECKER)
+        checker = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(checker)
+        return checker
+
+    def test_new_link_failures_compare_source_resolved_path_and_fragment_without_line_numbers(self):
+        checker = self.load_checker()
+        self.write('docs/guide.md', '[Old](setup.md#old)\n')
+        self.write('docs/setup.md', '# Setup\n')
+        self.write('docs/other.md', '# Other\n')
+        self.git('add', 'docs')
+        self.git('commit', '--quiet', '-m', 'Record an existing anchor failure')
+
+        self.write('docs/guide.md', '# Guide\n[Renamed](./setup.md#%6Fld)\n'
+                                   '[New](setup.md#new)\n[Other](other.md#old)\n')
+        self.write('docs/copy.md', '[Old](setup.md#old)\n')
+        self.git('add', 'docs')
+        candidate = checker.capture_candidate(self.root)
+        strict = checker.check(self.root)
+        self.assertEqual(4, len(strict['diagnostics']))
+        self.assertEqual(strict['diagnostics'], checker.check_links(
+            self.root, candidate, new_only=False)['diagnostics'])
+
+        result = checker.check_links(self.root, candidate)
+        self.assertEqual('fail', result['status'])
+        self.assertCountEqual([
+            "docs/guide.md:3: missing Markdown anchor in 'setup.md#new'",
+            "docs/guide.md:4: missing Markdown anchor in 'other.md#old'",
+            "docs/copy.md:1: missing Markdown anchor in 'setup.md#old'",
+        ], result['diagnostics'])
+
+    def test_captured_heading_loss_breaks_edited_and_unchanged_sources_even_after_index_repair(self):
+        checker = self.load_checker()
+        links = '[Guide](guide.md#guide)\n[Old](guide.md#absent)\n'
+        self.write('docs/start.md', links)
+        self.write('docs/install.md', links)
+        self.git('add', 'docs')
+        self.git('commit', '--quiet', '-m', 'Link to the guide')
+        self.write('docs/start.md', '# Start\n' + links)
+        self.write('docs/guide.md', '# Instructions\n')
+        self.git('add', 'docs')
+        candidate = checker.capture_candidate(self.root)
+        self.git('restore', '--staged', 'docs/guide.md')
+
+        result = checker.check_links(self.root, candidate)
+        self.assertCountEqual([
+            "docs/install.md:1: missing Markdown anchor in 'guide.md#guide'",
+            "docs/start.md:2: missing Markdown anchor in 'guide.md#guide'",
+        ], result['diagnostics'])
+        self.assertEqual('pass', checker.check_links(self.root, checker.capture_candidate(self.root))['status'])
+
+    def test_deleted_targets_break_incoming_links_in_the_outgoing_tree(self):
+        checker = self.load_checker()
+        self.write('docs/start.md', '[Guide](guide.md)\n![Map](map.svg)\n')
+        self.write('docs/map.svg', '<svg/>')
+        self.git('add', 'docs')
+        self.git('commit', '--quiet', '-m', 'Link a document and an asset')
+        self.git('rm', 'docs/guide.md', 'docs/map.svg')
+        self.git('commit', '--quiet', '-m', 'Remove both targets')
+        candidate = checker.capture_candidate(self.root, base_sha='HEAD^', head_sha='HEAD')
+        self.git('restore', '--source=HEAD^', '--staged', '--worktree', 'docs')
+
+        result = checker.check_links(self.root, candidate)
+        self.assertCountEqual([
+            "docs/start.md:1: missing local link target 'guide.md'",
+            "docs/start.md:2: missing local link target 'map.svg'",
+        ], result['diagnostics'])
+
+    def test_asset_deletion_outside_documentation_breaks_a_link_without_expanding_review_scope(self):
+        checker = self.load_checker()
+        self.write('docs/start.md', '![Map](../assets/map.svg)\n')
+        self.write('assets/map.svg', '<svg/>')
+        self.git('add', 'docs', 'assets')
+        self.git('commit', '--quiet', '-m', 'Link a map outside documentation')
+        self.git('rm', 'assets/map.svg')
+        candidate = checker.capture_candidate(self.root)
+        self.assertEqual([], candidate.paths)
+        self.assertEqual('skipped', checker.check(self.root)['status'])
+        self.assertEqual('skipped', checker.check_links(self.root, candidate, new_only=False)['status'])
+        result = checker.check_links(self.root, candidate)
+        self.assertEqual('fail', result['status'])
+        self.assertEqual(["docs/start.md:1: missing local link target '../assets/map.svg'"], result['diagnostics'])
+
+    def test_replacing_a_symlink_with_markdown_exposes_a_missing_incoming_anchor(self):
+        checker = self.load_checker()
+        self.write('docs/start.md', '[Guide](guide.md#guide)\n')
+        self.git('mv', 'docs/guide.md', 'docs/original.md')
+        guide = self.root / 'docs/guide.md'
+        guide.symlink_to('original.md')
+        self.git('add', 'docs')
+        self.git('commit', '--quiet', '-m', 'Link a guide through a symlink')
+        guide.unlink()
+        self.write('docs/guide.md', '# New instructions\n')
+        self.git('add', 'docs')
+        result = checker.check_links(self.root, checker.capture_candidate(self.root))
+        self.assertEqual(["docs/start.md:1: missing Markdown anchor in 'guide.md#guide'"], result['diagnostics'])
+
+    def test_changed_template_is_rendered_at_its_destination_before_link_validation(self):
+        checker = self.load_checker()
+        template = 'templates/page.md.in'
+        self.write(template, '# {title}\n')
+        self.git('add', template)
+        self.git('commit', '--quiet', '-m', 'Add a page template')
+        self.write(template, '# {title}\n[Guide](../guide.md#guide)\n')
+        self.git('add', template)
+        self.assertEqual('skipped', checker.check(self.root)['status'])
+
+        # Render the staged template in this fixture, outside the ordinary template source scan.
+        rendered = self.git('show', ':' + template).stdout.format(title='Start')
+        self.write('docs/topic/start.md', rendered)
+        self.git('add', 'docs/topic/start.md')
+        self.assertEqual('pass', checker.check_links(self.root, checker.capture_candidate(self.root))['status'])
+        self.git('rm', 'docs/guide.md')
+        result = checker.check_links(self.root, checker.capture_candidate(self.root))
+        self.assertEqual(["docs/topic/start.md:2: missing local link target '../guide.md#guide'"], result['diagnostics'])
+
+    def test_rendered_template_links_follow_the_document_when_it_moves(self):
+        checker = self.load_checker()
+        template = self.write('docs/template.md', '[Guide](../guide.md#guide)\n')
+        self.git('add', 'docs')
+        self.git('commit', '--quiet', '-m', 'Store template for nested pages')
+        self.write('docs/topic/start.md', template.read_text(encoding='utf-8'))
+        self.git('add', 'docs')
+        self.assertEqual('pass', checker.check_links(self.root, checker.capture_candidate(self.root))['status'])
+        self.git('commit', '--quiet', '-m', 'Render a page')
+        self.git('mv', 'docs/topic/start.md', 'docs/start.md')
+
+        result = checker.check_links(self.root, checker.capture_candidate(self.root))
+        self.assertEqual(["docs/start.md:1: missing local link target '../guide.md#guide'"], result['diagnostics'])
+        self.write('docs/start.md', '[Guide](guide.md#guide)\n')
+        self.git('add', 'docs')
+        self.assertEqual('pass', checker.check_links(self.root, checker.capture_candidate(self.root))['status'])
+
+    def test_without_a_comparison_base_all_broken_links_are_new(self):
+        checker = self.load_checker()
+        self.write('docs/guide.md', '[Lost](lost.md)\n')
+        self.git('commit', '--quiet', '-am', 'Add broken link')
+        result = checker.check_links(self.root, checker.capture_candidate(self.root, head_sha='HEAD'))
+        self.assertEqual('fail', result['status'])
+        self.assertIn('lost.md', result['diagnostics'][0])
+
+    def test_candidate_evaluator_composes_link_checks_with_one_capture_and_snapshot(self):
+        checker = self.load_checker()
+        self.write('docs/guide.md', '[Lost](lost.md)\n')
+        self.git('add', 'docs')
+        self.write('docs/guide.md', '# Unstaged\n')
+
+        def evaluate(snapshot, candidate, identity):
+            self.assertEqual(self.base, candidate.base)
+            self.assertEqual(checker.index_identity(candidate.entries), identity)
+            self.assertEqual(['docs/guide.md'], candidate.paths)
+            self.assertIn(b'+[Lost](lost.md)', candidate.delta)
+            self.assertEqual('[Lost](lost.md)\n', (snapshot / 'docs/guide.md').read_text(encoding='utf-8'))
+            return checker.check_links(self.root, candidate)
+
+        with mock.patch.object(checker, 'capture_candidate', wraps=checker.capture_candidate) as capture, \
+                mock.patch.object(checker, 'materialize', wraps=checker.materialize) as materialize:
+            report = checker.check(self.root, evaluate_candidate=evaluate)
+        capture.assert_called_once()
+        materialize.assert_called_once()
+        self.assertEqual('fail', report['status'])
+        self.assertIn('lost.md', report['diagnostics'][0])
+
+    def test_only_the_candidate_evaluator_can_check_changes_outside_documentation_paths(self):
+        checker = self.load_checker()
+        guide = self.root / 'docs/guide.md'
+        guide.unlink()
+        guide.symlink_to('other.md')
+        self.git('add', 'docs/guide.md')
+        self.git('commit', '--quiet', '-m', 'Keep a guide symlink in the base')
+        base = self.git('rev-parse', 'HEAD').stdout.strip()
+        self.write('version.py', '2\n')
+        self.git('add', 'version.py')
+        legacy = mock.Mock()
+        self.assertEqual('skipped', checker.check(self.root)['status'])
+        self.assertEqual('skipped', checker.check(self.root, evaluate=legacy)['status'])
+        legacy.assert_not_called()
+
+        def evaluate(snapshot, candidate, identity):
+            self.assertEqual([], candidate.paths)
+            self.assertEqual(self.git('diff', '--cached', '--binary', base).stdout.encode(), candidate.delta)
+            self.assertFalse((snapshot / 'docs/guide.md').is_symlink())
+            self.assertEqual('2\n', (snapshot / 'version.py').read_text(encoding='utf-8'))
+            self.assertEqual('skipped', checker.check_links(self.root, candidate)['status'])
+            return {'status': 'fail', 'diagnostics': ['unsupported version']}
+
+        report = checker.check(self.root, evaluate_candidate=evaluate)
+        self.assertEqual(['unsupported version'], report['diagnostics'])
+        self.git('commit', '--quiet', '-m', 'Update version')
+        report = checker.check(self.root, base_sha=base, head_sha='HEAD', evaluate_candidate=evaluate)
+        self.assertEqual(['unsupported version'], report['diagnostics'])
+
+    def test_legacy_evaluator_skips_binary_diff_for_unrelated_changes(self):
+        checker = self.load_checker()
+        (self.root / 'asset.bin').write_bytes(b'\x00binary')
+        self.git('add', 'asset.bin')
+        for head in (None, 'HEAD'):
+            with self.subTest(head=head):
+                if head:
+                    self.git('commit', '--quiet', '-m', 'Add binary')
+                legacy = mock.Mock()
+                with mock.patch.object(checker, '_diff', wraps=checker._diff) as diff:
+                    result = checker.check(self.root, base_sha=self.base, head_sha=head, evaluate=legacy)
+                self.assertEqual('skipped', result['status'])
+                legacy.assert_not_called()
+                for call in diff.call_args_list:
+                    self.assertNotIn('--binary', call.args)
+
+    def test_requested_commit_delta_includes_changes_outside_documentation_paths(self):
+        checker = self.load_checker()
+        self.write('version.py', '2\n')
+        self.git('add', 'version.py')
+        self.git('commit', '--quiet', '-m', 'Update version')
+        candidate = checker.capture_candidate(self.root, base_sha=self.base, head_sha='HEAD', include_delta=True)
+        self.assertEqual([], candidate.paths)
+        self.assertEqual(self.git('diff', '--binary', self.base, 'HEAD').stdout.encode(), candidate.delta)
+
+    def test_explicit_base_callback_receives_the_original_capture(self):
+        checker = self.load_checker()
+        capture = checker.capture_candidate
+        captured = []
+
+        def record(*args, **kwargs):
+            captured.append(capture(*args, **kwargs))
+            return captured[-1]
+
+        def evaluate(snapshot, candidate, identity):
+            self.assertIs(captured[0], candidate)
+            return {'status': 'pass', 'diagnostics': []}
+
+        with mock.patch.object(checker, 'capture_candidate', side_effect=record):
+            report = checker.check(self.root, base_sha=self.base, evaluate_candidate=evaluate)
+        self.assertEqual('pass', report['status'])
+        self.assertEqual(1, len(captured))
+
+    def test_candidate_evaluator_cannot_return_stale_index_evidence(self):
+        checker = self.load_checker()
+        self.write('docs/guide.md', '# Staged\n')
+        self.git('add', 'docs')
+
+        def evaluate(snapshot, candidate, identity):
+            self.write('docs/new.md', '# Later\n')
+            self.git('add', 'docs/new.md')
+            return {'status': 'pass', 'diagnostics': [], 'review': {'approved': True}}
+
+        report = checker.check(self.root, evaluate_candidate=evaluate)
+        self.assertEqual('fail', report['status'])
+        self.assertIn('Git index changed during review', report['diagnostics'][0])
+        self.assertIsNone(report['review'])
+
+    def test_explicit_comparison_still_guards_staged_head_during_candidate_evaluation(self):
+        checker = self.load_checker()
+
+        def evaluate(snapshot, candidate, identity):
+            self.git('commit', '--quiet', '--allow-empty', '-m', 'Advance HEAD only')
+            return {'status': 'pass', 'diagnostics': [], 'review': {'approved': True}}
+
+        report = checker.check(self.root, base_sha=self.base, evaluate_candidate=evaluate)
+        self.assertEqual('fail', report['status'])
+        self.assertIn('Git HEAD changed during review', report['diagnostics'][0])
+        self.assertIsNone(report['review'])
+
+    def test_conflicting_evaluators_fail_before_either_runs(self):
+        checker = self.load_checker()
+        self.write('docs/guide.md', '# New\n')
+        self.git('add', 'docs')
+        legacy, candidate = mock.Mock(), mock.Mock()
+        report = checker.check(self.root, evaluate=legacy, evaluate_candidate=candidate)
+        self.assertEqual('fail', report['status'])
+        self.assertIn('evaluate', report['diagnostics'][0])
+        legacy.assert_not_called()
+        candidate.assert_not_called()
+
     def test_committed_capture_preserves_tree_identity_and_only_generates_requested_delta(self):
         self.write('docs/committed.md', '# Committed candidate\n')
         self.git('add', 'docs/committed.md')

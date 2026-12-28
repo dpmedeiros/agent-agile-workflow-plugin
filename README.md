@@ -91,6 +91,10 @@ The portable check covers relative inline Markdown links, reference definitions 
 
 The checker recognizes standard headings and explicit anchors. It ignores fenced code, indented code and HTML comments. It reads the candidate instead of following symlinks or entering submodules.
 
+To combine project checks with portable checks, call `check(root, evaluate_candidate=callback)` from Python. The callback receives `(snapshot, candidate, identity)` even when no documentation paths changed. It returns a dictionary with `status` (`pass`, `fail` or `skipped`), a list of `diagnostics` and an optional `review`. The checker verifies the staged index and HEAD again before returning the result.
+
+Inside the callback, call `check_links(root, candidate)` with the original repository root to check the captured Git objects without a second snapshot. It also accepts the result of `capture_candidate` directly. It reports new breakage, including links to deleted assets outside the documentation directories. It ignores failures already present in the same source at the comparison base, even if the line number changed. A moved source is checked at its new location. With no base, all failures count. Use `new_only=False` for the standalone check's scope. A skipped link check says nothing about other project checks.
+
 Installation preserves existing hooks and Git configuration. If the worktree uses an active pre-push hook, a custom hooks path or shared worktree hooks, call the checker from the repository's existing hook or use it directly. The installed hook runs in the worktree selected at setup. It uses a POSIX shell, plus the Python executable and checker path selected at setup. Keep that installation available for future pushes.
 
 ## Evaluate workflow decisions
