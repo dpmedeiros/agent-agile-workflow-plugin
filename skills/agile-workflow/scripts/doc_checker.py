@@ -223,22 +223,22 @@ def _captured_index(root: Path):
 
 
 def _capture_index(root: Path, base_sha: str | None, include_delta: bool) -> Candidate:
-    implicit_head = _head_commit(root) if base_sha is None else None
-    base = base_sha or implicit_head
+    staged_head = _head_commit(root)
+    base = base_sha or staged_head
     comparison = [base or _empty_tree(root)]
     with _captured_index(root) as environment:
         entries = _entries(root, "ls-files", "--stage", "-z", environment=environment)
         paths = _names(_diff(root, comparison, "--cached", "--name-only", "-z", environment=environment))
         delta = (_diff(root, comparison, "--cached", "--binary", environment=environment)
-                 if include_delta and paths else b"")
-    return Candidate(entries, paths, delta, implicit_head, base)
+                 if include_delta else b"")
+    return Candidate(entries, paths, delta, staged_head, base)
 
 
 def _capture_tree(root: Path, base_sha: str | None, head_sha: str, include_delta: bool) -> Candidate:
     entries = _entries(root, "ls-tree", "-r", "-z", head_sha)
     paths = (_names(_diff(root, [base_sha, head_sha], "--name-only", "-z")) if base_sha
              else sorted(entry["path"] for entry in entries if _relevant(entry["path"])))
-    delta = (_diff(root, [base_sha or _empty_tree(root), head_sha], "--binary") if include_delta and paths else b"")
+    delta = _diff(root, [base_sha or _empty_tree(root), head_sha], "--binary") if include_delta else b""
     return Candidate(entries, paths, delta, base=base_sha)
 
 
@@ -251,10 +251,10 @@ def capture_candidate(root: Path, base_sha: str | None = None, head_sha: str | N
     return _capture_index(root, base, include_delta)
 
 
-def _verify_index(root: Path, candidate: Candidate, identity: str) -> None:
+def _verify_index(root: Path, candidate: Candidate, identity: str, *, check_head: bool = True) -> None:
     if index_identity(index_entries(root)) != identity:
         raise ValueError("Git index changed during review; retry against the current candidate")
-    if candidate.staged_head is not None and _head_commit(root) != candidate.staged_head:
+    if check_head and candidate.staged_head is not None and _head_commit(root) != candidate.staged_head:
         raise ValueError("Git HEAD changed during review; retry against the current candidate")
 
 
@@ -540,10 +540,15 @@ def _changed_link_targets(root: Path, paths: list[str], previous: LinkIndex, ind
     return targets
 
 
-def _incoming_findings(root: Path, source: str, targets: set[str], previous: LinkIndex, index: LinkIndex):
+def _incoming_findings(root: Path, source: str, targets: set[str], previous: LinkIndex, index: LinkIndex,
+                       exposed: set[str]):
     for number, raw in _destinations(_blob_text(root, index.entries[source])):
         target = _local_destination(raw, source)
-        if target is None or target[0] not in targets:
+        if target is None:
+            continue
+        if target[0] not in targets and not (
+            exposed and any(parent.as_posix() in exposed for parent in PurePosixPath(target[0]).parents)
+        ):
             continue
         problem = _link_problem(root, raw, target, index)
         if problem and _link_problem(root, raw, target, previous) is None:
@@ -557,16 +562,20 @@ def check_links(root: Path, candidate: Candidate, *, new_only: bool = True) -> d
     at the base. With new_only=False use the standalone check's strict scope.
     No snapshot, callback or recheck of the live index is performed here.
     """
-    if not candidate.paths:
+    if not new_only and not candidate.paths:
         return {"status": "skipped", "diagnostics": ["No documentation or agent guidance changes."],
                 "review": None}
     index = _link_index(candidate.entries)
     markdown = _checkable_paths(candidate.paths, index.entries)
     previous = _link_index(_entries(root, "ls-tree", "-r", "-z", candidate.base)) if candidate.base else None
     targets = _changed_link_targets(root, candidate.paths, previous, index) if previous is not None else set()
+    exposed = set()
     if new_only and previous is not None:
-        # Also catch deleted assets within the captured documentation scope.
-        targets.update(path for path in candidate.paths if path in previous.entries and path not in index.entries)
+        # Links can point outside the paths selected for documentation review.
+        targets.update(previous.entries.keys() - index.entries.keys())
+        # A former symlink or submodule can now be checked without following it.
+        exposed = previous.opaque - index.opaque
+        targets.update(exposed)
     if not markdown and not targets:
         return {"status": "skipped", "diagnostics": ["No remaining changed Markdown files to check."],
                 "review": None}
@@ -577,7 +586,7 @@ def check_links(root: Path, candidate: Candidate, *, new_only: bool = True) -> d
         unchanged = [path for path in _checkable_paths(other_paths, index.entries)
                      if path in previous.entries and index.entries[path]["oid"] == previous.entries[path]["oid"]]
         for source in unchanged:
-            findings.extend(_incoming_findings(root, source, targets, previous, index))
+            findings.extend(_incoming_findings(root, source, targets, previous, index, exposed))
     return {"status": "fail" if findings else "pass", "diagnostics": findings, "review": None}
 
 
@@ -602,11 +611,7 @@ def _check_candidate(root: Path, result: dict, base_sha: str | None, head_sha: s
     if evaluate is not None and evaluate_candidate is not None:
         raise ValueError("Choose either evaluate or evaluate_candidate")
     composed = evaluate_candidate is not None
-    # An explicit base sets the comparison but cannot replace the staged HEAD guard.
-    head = _head_commit(root) if composed and head_sha is None and base_sha is not None else None
     candidate = capture_candidate(root, base_sha, head_sha, include_delta=evaluate is not None or composed)
-    if head is not None:
-        candidate = candidate._replace(staged_head=head)
     identity = index_identity(candidate.entries)
     result.update(index_identity=identity, changed_paths=candidate.paths)
     if candidate.paths or composed:
@@ -618,7 +623,7 @@ def _check_candidate(root: Path, result: dict, base_sha: str | None, head_sha: s
         review = {"status": "skipped", "diagnostics": [f"No {scope} documentation or agent guidance changes."],
                   "review": None}
     if head_sha is None:
-        _verify_index(root, candidate, identity)
+        _verify_index(root, candidate, identity, check_head=composed or base_sha is None)
     status = review["status"]
     if status not in {"pass", "fail", "skipped"}:
         raise ValueError(f"Unexpected documentation verdict: {status!r}")
