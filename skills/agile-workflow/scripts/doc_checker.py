@@ -14,7 +14,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
-from typing import NamedTuple
+from typing import Callable, NamedTuple
 from urllib.parse import unquote, urlsplit
 
 
@@ -222,7 +222,7 @@ def _captured_index(root: Path):
         yield dict(os.environ, GIT_INDEX_FILE=str(target))
 
 
-def _capture_index(root: Path, base_sha: str | None, include_delta: bool) -> Candidate:
+def _capture_index(root: Path, base_sha: str | None, need_delta: Callable[[list[str]], bool]) -> Candidate:
     staged_head = _head_commit(root)
     base = base_sha or staged_head
     comparison = [base or _empty_tree(root)]
@@ -230,25 +230,30 @@ def _capture_index(root: Path, base_sha: str | None, include_delta: bool) -> Can
         entries = _entries(root, "ls-files", "--stage", "-z", environment=environment)
         paths = _names(_diff(root, comparison, "--cached", "--name-only", "-z", environment=environment))
         delta = (_diff(root, comparison, "--cached", "--binary", environment=environment)
-                 if include_delta else b"")
+                 if need_delta(paths) else b"")
     return Candidate(entries, paths, delta, staged_head, base)
 
 
-def _capture_tree(root: Path, base_sha: str | None, head_sha: str, include_delta: bool) -> Candidate:
+def _capture_tree(root: Path, base_sha: str | None, head_sha: str, need_delta: Callable[[list[str]], bool]) -> Candidate:
     entries = _entries(root, "ls-tree", "-r", "-z", head_sha)
     paths = (_names(_diff(root, [base_sha, head_sha], "--name-only", "-z")) if base_sha
              else sorted(entry["path"] for entry in entries if _relevant(entry["path"])))
-    delta = _diff(root, [base_sha or _empty_tree(root), head_sha], "--binary") if include_delta else b""
+    delta = _diff(root, [base_sha or _empty_tree(root), head_sha], "--binary") if need_delta(paths) else b""
     return Candidate(entries, paths, delta, base=base_sha)
+
+
+def _capture_candidate(root: Path, base_sha: str | None, head_sha: str | None,
+                       need_delta: Callable[[list[str]], bool]) -> Candidate:
+    base = _commit(root, base_sha) if base_sha is not None else None
+    if head_sha is not None:
+        return _capture_tree(root, base, _commit(root, head_sha), need_delta)
+    return _capture_index(root, base, need_delta)
 
 
 def capture_candidate(root: Path, base_sha: str | None = None, head_sha: str | None = None,
                       include_delta: bool = False) -> Candidate:
     """Read one staged index or exact commit, with the binary diff available on request."""
-    base = _commit(root, base_sha) if base_sha is not None else None
-    if head_sha is not None:
-        return _capture_tree(root, base, _commit(root, head_sha), include_delta)
-    return _capture_index(root, base, include_delta)
+    return _capture_candidate(root, base_sha, head_sha, lambda paths: include_delta)
 
 
 def _verify_index(root: Path, candidate: Candidate, identity: str, *, check_head: bool = True) -> None:
@@ -611,11 +616,15 @@ def _check_candidate(root: Path, result: dict, base_sha: str | None, head_sha: s
     if evaluate is not None and evaluate_candidate is not None:
         raise ValueError("Choose either evaluate or evaluate_candidate")
     composed = evaluate_candidate is not None
-    candidate = capture_candidate(root, base_sha, head_sha, include_delta=evaluate is not None or composed)
+    if evaluate is not None:
+        # The legacy callback only runs if documentation paths were selected.
+        candidate = _capture_candidate(root, base_sha, head_sha, need_delta=bool)
+    else:
+        candidate = capture_candidate(root, base_sha, head_sha, include_delta=composed)
     identity = index_identity(candidate.entries)
     result.update(index_identity=identity, changed_paths=candidate.paths)
     if candidate.paths or composed:
-        if head_sha is None:
+        if head_sha is None and candidate.paths:
             validate_entries(candidate.entries)
         review = _evaluate(root, candidate, identity, evaluate, evaluate_candidate)
     else:

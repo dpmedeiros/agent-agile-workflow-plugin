@@ -381,6 +381,12 @@ class DocumentationCheckerTests(unittest.TestCase):
 
     def test_only_the_candidate_evaluator_can_check_changes_outside_documentation_paths(self):
         checker = self.load_checker()
+        guide = self.root / 'docs/guide.md'
+        guide.unlink()
+        guide.symlink_to('other.md')
+        self.git('add', 'docs/guide.md')
+        self.git('commit', '--quiet', '-m', 'Keep a guide symlink in the base')
+        base = self.git('rev-parse', 'HEAD').stdout.strip()
         self.write('version.py', '2\n')
         self.git('add', 'version.py')
         legacy = mock.Mock()
@@ -390,13 +396,33 @@ class DocumentationCheckerTests(unittest.TestCase):
 
         def evaluate(snapshot, candidate, identity):
             self.assertEqual([], candidate.paths)
-            self.assertEqual(self.git('diff', '--cached', '--binary', self.base).stdout.encode(), candidate.delta)
+            self.assertEqual(self.git('diff', '--cached', '--binary', base).stdout.encode(), candidate.delta)
+            self.assertFalse((snapshot / 'docs/guide.md').is_symlink())
             self.assertEqual('2\n', (snapshot / 'version.py').read_text(encoding='utf-8'))
             self.assertEqual('skipped', checker.check_links(self.root, candidate)['status'])
             return {'status': 'fail', 'diagnostics': ['unsupported version']}
 
         report = checker.check(self.root, evaluate_candidate=evaluate)
         self.assertEqual(['unsupported version'], report['diagnostics'])
+        self.git('commit', '--quiet', '-m', 'Update version')
+        report = checker.check(self.root, base_sha=base, head_sha='HEAD', evaluate_candidate=evaluate)
+        self.assertEqual(['unsupported version'], report['diagnostics'])
+
+    def test_legacy_evaluator_skips_binary_diff_for_unrelated_changes(self):
+        checker = self.load_checker()
+        (self.root / 'asset.bin').write_bytes(b'\x00binary')
+        self.git('add', 'asset.bin')
+        for head in (None, 'HEAD'):
+            with self.subTest(head=head):
+                if head:
+                    self.git('commit', '--quiet', '-m', 'Add binary')
+                legacy = mock.Mock()
+                with mock.patch.object(checker, '_diff', wraps=checker._diff) as diff:
+                    result = checker.check(self.root, base_sha=self.base, head_sha=head, evaluate=legacy)
+                self.assertEqual('skipped', result['status'])
+                legacy.assert_not_called()
+                for call in diff.call_args_list:
+                    self.assertNotIn('--binary', call.args)
 
     def test_requested_commit_delta_includes_changes_outside_documentation_paths(self):
         checker = self.load_checker()
