@@ -62,3 +62,7 @@ A plugin change bumps the version in both manifests. A test fails if their names
 - `session.py` imports `status.py`. It selects due objectives across a learner's enrolled scopes. Its `--enroll`, `--remove` and `--rotate` options print a proposed agenda and save nothing.
 
 The shared Story holds delivery evidence and agreed objectives. A learner's attempts and scores stay in their private record.
+
+## Review policy
+
+Reviewers working on this repository may read the web themselves (the loosened network policy of the Independent Implementation plugin's Code Review skill). No reviewer or coordinator ever puts private code or local content in a web request or a search. The strict policy still applies to a review that no person started in the session and to content from authors outside the project.
